@@ -1146,6 +1146,30 @@ class PlayState extends MusicBeatState
 							final currentDialogue:Null<FunkinScript> = scripts.getScript('gameplay:assets/scripts/dialogue.hx');
 							final scriptFlagReady:Bool = currentDialogue != null && currentDialogue.get('dialogueUiReady') == true;
 							if (scriptFlagReady) return;
+							// The original HScript UI did not become ready. Hide any
+							// partially created sprites before handing the full source
+							// dialogue to the browser-safe presenter.
+							try
+							{
+								if (currentDialogue != null && currentDialogue.exists('abandonHtml5SussusMoogusIntro'))
+									currentDialogue.call('abandonHtml5SussusMoogusIntro', []);
+							}
+							catch (cleanupError:Dynamic)
+							{
+								PlayState.recordHtml5Diagnostic('Could not clean partial HScript dialogue before fallback: ' + Std.string(cleanupError));
+							}
+							try
+							{
+								if (startHtml5DialogueFallback(currentDialogue, SONG?.song))
+								{
+									PlayState.recordHtml5Diagnostic('Recovered first-song dialogue with the HTML5 presenter.');
+									return;
+								}
+							}
+							catch (fallbackError:Dynamic)
+							{
+								PlayState.recordHtml5Diagnostic('First-song HTML5 dialogue fallback failed: ' + Std.string(fallbackError));
+							}
 							final reason:String = (currentDialogue == null
 								? 'Dialogue script was not registered after the intro video.'
 								: 'Dialogue UI did not become ready within 2 seconds of the video ending.')
@@ -1166,6 +1190,28 @@ class PlayState extends MusicBeatState
 					}
 					catch (e:Dynamic)
 					{
+						try
+						{
+							final currentDialogue:Null<FunkinScript> = scripts.getScript('gameplay:assets/scripts/dialogue.hx');
+							if (currentDialogue != null && currentDialogue.exists('abandonHtml5SussusMoogusIntro'))
+								currentDialogue.call('abandonHtml5SussusMoogusIntro', []);
+						}
+						catch (cleanupError:Dynamic)
+						{
+							PlayState.recordHtml5Diagnostic('Could not clean partial dialogue after handoff exception: ' + Std.string(cleanupError));
+						}
+						try
+						{
+							if (startHtml5DialogueFallbackForActiveScript(SONG?.song))
+							{
+								PlayState.recordHtml5Diagnostic('Recovered dialogue after first-song handoff exception.');
+								return;
+							}
+						}
+						catch (fallbackError:Dynamic)
+						{
+							PlayState.recordHtml5Diagnostic('First-song dialogue recovery failed: ' + Std.string(fallbackError));
+						}
 						final reason:String = 'First-song dialogue handoff exception: ' + Std.string(e);
 						PlayState.recordHtml5Diagnostic(reason);
 						showHtml5FreezeDiagnostics(reason);
@@ -1835,6 +1881,22 @@ class PlayState extends MusicBeatState
 
 		html5FallbackDialogueIndex = 0;
 		html5FallbackDialogueActive = true;
+		// Once the browser-safe presenter owns the dialogue, stop the original
+		// HScript onUpdate loop so it cannot compete for input or advance a
+		// hidden second dialogue window.
+		if (dialogueScript != null)
+		{
+			try
+			{
+				dialogueScript.set('hasDialogue', false);
+				dialogueScript.set('dialogueUiReady', true);
+				dialogueScript.set('vidPlaying', false);
+			}
+			catch (scriptStateError:Dynamic)
+			{
+				PlayState.recordHtml5Diagnostic('Could not hand dialogue state to the HTML5 presenter: ' + Std.string(scriptStateError));
+			}
+		}
 		inCutscene = true;
 		camGame.visible = true;
 		camHUD.visible = true;
