@@ -137,6 +137,19 @@ function onVidEnd(?deferHtml5Handoff:Bool = true)
 			catch (e:Dynamic)
 			{
 				trace('HTML5 post-cutscene handoff error: ' + e);
+				try
+				{
+					if (dialogueAfter && PlayState.instance != null
+						&& PlayState.instance.startHtml5DialogueFallbackForActiveScript(PlayState.SONG?.song))
+					{
+						PlayState.instance.reportHtml5Diagnostic('Recovered dialogue after the HTML5 video handoff failed.');
+						return;
+					}
+				}
+				catch (dialogueFallbackError:Dynamic)
+				{
+					trace('HTML5 post-cutscene dialogue fallback error: ' + dialogueFallbackError);
+				}
 				inCutscene = false;
 				// Don't leave the initial no-op callback installed if dialogue
 				// cannot be built: the song must still be allowed to start.
@@ -1072,6 +1085,37 @@ public function readDialogue()
 		dialogueUiReady = false;
 		final message:String = 'ORIGINAL DIALOGUE UI INITIALIZATION FAILED for ' + (PlayState.SONG?.song ?? 'unknown song') + ': ' + Std.string(e);
 		trace(message);
+
+		// Keep the original V4 dialogue as the primary UI. Only switch to the
+		// DOM/Flixel HTML5 presenter when that UI fails during initialization.
+		var fallbackStarted:Bool = false;
+		try
+		{
+			if (bgFade != null)
+			{
+				bgFade.visible = false;
+				bgFade.exists = false;
+				bgFade.kill();
+			}
+			if (boxGroup != null)
+			{
+				boxGroup.visible = false;
+				boxGroup.exists = false;
+				boxGroup.kill();
+			}
+			if (PlayState.instance != null)
+				fallbackStarted = PlayState.instance.startHtml5DialogueFallbackForActiveScript(safeSong);
+		}
+		catch (fallbackError:Dynamic)
+		{
+			trace('Original dialogue fallback could not start: ' + Std.string(fallbackError));
+		}
+		if (fallbackStarted)
+		{
+			try PlayState.instance?.reportHtml5Diagnostic(message + ' Native HTML5 dialogue presenter took over.') catch (diagnosticError:Dynamic) {}
+			return;
+		}
+
 		try
 		{
 			PlayState.instance?.reportHtml5Diagnostic(message);
@@ -1109,6 +1153,24 @@ public function readDialogue()
 		final reason:String = 'Dialogue UI for ' + (PlayState.SONG?.song ?? 'unknown song') + ' did not initialize within 2.5 seconds.';
 		try
 		{
+			if (bgFade != null)
+			{
+				bgFade.visible = false;
+				bgFade.exists = false;
+				bgFade.kill();
+			}
+			if (boxGroup != null)
+			{
+				boxGroup.visible = false;
+				boxGroup.exists = false;
+				boxGroup.kill();
+			}
+			if (PlayState.instance != null
+				&& PlayState.instance.startHtml5DialogueFallbackForActiveScript(PlayState.SONG?.song))
+			{
+				PlayState.instance.reportHtml5Diagnostic(reason + ' Native HTML5 dialogue presenter recovered the conversation.');
+				return;
+			}
 			PlayState.instance?.reportHtml5Diagnostic(reason);
 			PlayState.instance?.showHtml5FreezeDiagnostics(reason);
 		}
