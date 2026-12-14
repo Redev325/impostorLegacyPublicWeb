@@ -397,6 +397,20 @@ class PlayState extends MusicBeatState
 	public var songScore:Int = 0;
 	public var songHits:Int = 0;
 	public var songMisses:Int = 0;
+
+#if html5
+	/** Short rolling buffer of runtime issues to show when a cutscene freezes. */
+	public static var html5DiagnosticMessages:Array<String> = [];
+
+	public static function recordHtml5Diagnostic(message:String):Void
+	{
+		if (message == null) return;
+		final cleaned:String = StringTools.trim(StringTools.replace(StringTools.replace(message, "\r", " "), "\n", " "));
+		if (cleaned.length == 0 || html5DiagnosticMessages.contains(cleaned)) return;
+		html5DiagnosticMessages.push(cleaned);
+		while (html5DiagnosticMessages.length > 60) html5DiagnosticMessages.shift();
+	}
+#end
 	
 	public static var seenCutscene:Bool = false;
 	public static var deathCounter:Int = 0;
