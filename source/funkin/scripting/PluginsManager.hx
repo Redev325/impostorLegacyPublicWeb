@@ -28,18 +28,10 @@ class PluginsManager
 			{
 				final scriptName = file.withoutDirectory().withoutExtension();
 				
-				final script:Null<FunkinScript> = FunkinScript.fromFile(file, scriptName, loadedScripts.scriptShareables);
-				// fromFile may return null when a plugin can't be parsed or initialized.
-				// Skip that plugin instead of dereferencing a nullable script in HTML5.
-				if (script == null)
-				{
-					trace('Skipping plugin script because it could not be loaded: ' + file);
-					continue;
-				}
-				
+				var script = FunkinScript.fromFile(file, scriptName, loadedScripts.scriptShareables);
 				if (script.__garbage)
 				{
-					FlxDestroyUtil.destroy(script);
+					script = FlxDestroyUtil.destroy(script);
 					continue;
 				}
 				

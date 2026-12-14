@@ -80,21 +80,11 @@ class TitleState extends MusicBeatState
 		
 		randomIntroText = FlxG.random.getObject(getIntroText());
 		
-		#if !html5
 		initStateScript();
-		#end
 		
 		startIntro();
 		
 		super.create();
-		
-		#if html5
-		// The photosensitivity warning should land directly on the visible title.
-		// Do not call skipIntro() here because that function also performs the
-		// normal intro camera flash and can be intercepted by scripts.
-		if (FlashingState.leftState)
-			showTitleAfterWarning();
-		#end
 		
 		#if ASSET_REDIRECT
 		if (Paths.fileExists('images/cursor.png'))
@@ -112,27 +102,13 @@ class TitleState extends MusicBeatState
 	{
 		if (!initialized)
 		{
-			#if html5
-			openfl.Assets.loadSound('title:assets/sounds/confirmMenu.ogg').onComplete(function(_)
-			{
-				openfl.Assets.loadSound('title:assets/music/freakyMenu.ogg').onComplete(function(_)
-				{
-					if (!closedState) FunkinSound.playMusic(Paths.music('freakyMenu'), 0);
-				});
-			});
-			#else
 			FunkinSound.playMusic(Paths.music('freakyMenu'), 0);
-			#end
 		}
 		
 		Conductor.bpm = 102;
 		Conductor.bpmChangeMap.resize(0);
 		
-		var canStartIntro:Bool = true;
-		#if !html5
-		canStartIntro = isHardcodedState() && scriptGroup.call('onStartIntro') != ScriptConstants.STOP_FUNC;
-		#end
-		if (canStartIntro)
+		if (isHardcodedState() && scriptGroup.call('onStartIntro') != ScriptConstants.STOP_FUNC)
 		{
 			starBG = new FlxBackdrop(Paths.image('menu/common/starBG'));
 			starBG.alpha = 0.001;
@@ -183,9 +159,7 @@ class TitleState extends MusicBeatState
 			closedState = false;
 		}
 		
-		#if !html5
 		scriptGroup.call('onCreatePost', []);
-		#end
 	}
 	
 	override function update(elapsed:Float)
@@ -197,23 +171,17 @@ class TitleState extends MusicBeatState
 			starFG.x = FlxMath.lerp(starFG.x, starFG.x - 1, elapsed * 9);
 		}
 		
-		#if !html5
 		if (!isHardcodedState())
 		{
 			super.update(elapsed);
 			return;
 		}
-		#end
 		
 		final pressedEnter:Bool = FlxG.gamepads.lastActive?.justPressed.START || FlxG.keys.justPressed.ENTER || controls.ACCEPT || FlxG.mouse.justPressed;
 		
 		if (!transitioning && skippedIntro)
 		{
-			var acceptEnter:Bool = pressedEnter;
-			#if !html5
-			acceptEnter = pressedEnter && scriptGroup.call('onEnter', []) != ScriptConstants.STOP_FUNC;
-			#end
-			if (acceptEnter)
+			if (pressedEnter && scriptGroup.call('onEnter', []) != ScriptConstants.STOP_FUNC)
 			{
 				FlxG.camera.flash(ClientPrefs.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
 				transitioning = true;
@@ -224,19 +192,9 @@ class TitleState extends MusicBeatState
 					titleText.offset.set(278, 2);
 				}
 				
-				#if html5
-				openfl.Assets.loadSound('title:assets/sounds/confirmMenu.ogg').onComplete(function(_)
-				{
-					FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
-				});
-				#else
 				FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
-				#end
 				
 				FlxTimer.wait(1, () -> {
-					// The mainmenu library is part of the completed HaxeFlixel preload,
-					// so its images must be accessed synchronously here. Starting a second
-					// async load can make Lime report the already-known assets as async-only.
 					MainMenuState.fromTitle = true;
 					FlxG.switchState(MainMenuState.new);
 					closedState = true;
@@ -308,22 +266,13 @@ class TitleState extends MusicBeatState
 		if (!closedState)
 		{
 			sickBeats++;
-			#if !html5
 			scriptGroup.set('curBeat', sickBeats);
-			#end
 		}
 		
-		#if !html5
 		if (!isHardcodedState() || scriptGroup.call('onBeatHit', []) == ScriptConstants.STOP_FUNC) return;
-		#end
 		
-		// HTML5 starts the title without loading the gameplay script library.
-		// Keep the built-in title animation running without consulting scripts.
-		var runHardcodedBeat:Bool = true;
-		#if !html5
-		runHardcodedBeat = isHardcodedState();
-		#end
-		if (runHardcodedBeat)
+		// just in case
+		if (isHardcodedState())
 		{
 			if (logo != null)
 			{
@@ -371,32 +320,9 @@ class TitleState extends MusicBeatState
 		}
 	}
 	
-	function showTitleAfterWarning():Void
-	{
-		ngSpr?.kill();
-		textGroup?.kill();
-
-		if (starFG != null && starBG != null)
-		{
-			starBG.alpha = 1;
-			starFG.alpha = 1;
-		}
-		if (logo != null) logo.alpha = 1;
-		if (titleText != null) titleText.alpha = 1;
-
-		// Restore the title-entry flash now that the title is fully visible.
-		FlxG.camera.flash(FlxColor.WHITE, 1);
-
-		skippedIntro = true;
-	}
-
 	public function skipIntro():Void
 	{
-		var canSkipIntro:Bool = true;
-		#if !html5
-		canSkipIntro = scriptGroup.call('onSkipIntro', []) != ScriptConstants.STOP_FUNC;
-		#end
-		if (canSkipIntro && !skippedIntro)
+		if (scriptGroup.call('onSkipIntro', []) != ScriptConstants.STOP_FUNC && !skippedIntro)
 		{
 			ngSpr?.kill();
 			textGroup?.kill();

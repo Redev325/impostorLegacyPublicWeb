@@ -59,25 +59,15 @@ class MainMenuState extends MusicBeatState
 	{
 		Mods.currentModDirectory = null;
 		
-		#if !html5
 		DiscordClient.changePresence("In the Menus");
-		#end
 		Lang.reloadLangFile();
 		
 		persistentUpdate = persistentDraw = true;
 		
-		if (ClientPrefs.finaleState == ACTIVE)
-		{
-			FunkinSound.playMusic(Paths.music('finaleMenu'), 0);
-		}
-		else if (FlxG.sound.music == null || !FlxG.sound.music.playing)
-		{
-			FunkinSound.playMusic(Paths.music('freakyMenu'), 0);
-		}
+		if (ClientPrefs.finaleState == ACTIVE) FunkinSound.playMusic(Paths.music('finaleMenu'), 0);
+		else if (FlxG.sound.music == null) FunkinSound.playMusic(Paths.music('freakyMenu'), 0);
 		
-		#if !html5
 		initStateScript();
-		#end
 		
 		starFG = new FlxBackdrop(Paths.image('menu/common/starFG'));
 		add(starFG);
@@ -181,20 +171,10 @@ class MainMenuState extends MusicBeatState
 		
 		updateMenuSelection();
 		
-		#if html5
-		// ProgressionUtil.getShinies() scans gameplay/week data that is intentionally
-		// not loaded during HTML5 startup. Accessing that data here can produce an
-		// undefined.length error before the menu is drawn. The menu can safely start
-		// with its completion decorations hidden.
-		var shinies:Int = 0;
-		#else
 		var shinies:Int = ProgressionUtil.getShinies();
-		#end
 		for (i => shiny in menuShinies) shiny.visible = (i < shinies);
 		
-		#if !html5
 		scriptGroup.call('onCreatePost', []);
-		#end
 	}
 	
 	var backpanel:FlxSprite;
@@ -283,11 +263,7 @@ class MainMenuState extends MusicBeatState
 		for (i in 0...menuButtons.length)
 		{
 			var btn = menuButtons[i];
-			// Use a normal Sparrow atlas here. The custom FlxAnimate loader can
-			// leave frame metadata undefined in the HTML5 build, causing the
-			// JavaScript ".length" exception during main-menu creation.
-			var icon = new FunkinSprite();
-			icon.frames = Paths.getAtlasFrames('${ext}new buttons and stuff');
+			var icon = new FunkinSprite().loadAtlas('${ext}new buttons and stuff');
 			icon.animation.addByPrefix('idle', ICON_PREFIXES[i], 24, false);
 			icon.animation.play('idle');
 			icon.scale.set(r, r);
@@ -417,18 +393,6 @@ class MainMenuState extends MusicBeatState
 	
 	function switchToSelection()
 	{
-		// The secondary menu library must be loaded before Story/Freeplay/Cosmicube
-		// enumerate their virtual asset directories on HTML5. The main menu can
-		// still transition immediately on native targets.
-		#if html5
-			FunkinAssets.loadHtml5Libraries(['menus'], switchToSelectionState);
-		#else
-			switchToSelectionState();
-		#end
-	}
-
-	function switchToSelectionState():Void
-	{
 		switch (curMenuItem)
 		{
 			case 0:
@@ -527,8 +491,6 @@ class MainMenuState extends MusicBeatState
 		
 		super.update(elapsed);
 		
-		#if !html5
 		scriptGroup.call('onUpdatePost', [elapsed]);
-		#end
 	}
 }

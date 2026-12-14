@@ -177,9 +177,7 @@ class FreeplayState extends AmongUIState
 		FunkinAssets.cache.clearStoredMemory();
 		// FunkinAssets.cache.clearUnusedMemory();
 		
-		#if !html5
 		DiscordClient.changePresence("Freeplay Menu");
-		#end
 		
 		funkin.data.CosmicubeData.reload();
 		
@@ -188,9 +186,7 @@ class FreeplayState extends AmongUIState
 		persistentUpdate = true;
 		FlxG.mouse.visible = true;
 		
-		#if !html5
-		initStateScript();
-		#end
+		initStateScript(); // unnecessary
 		
 		add(upperBar);
 		add(backButton).revive();
@@ -237,9 +233,7 @@ class FreeplayState extends AmongUIState
 		sectionText.zIndex = 20;
 		add(sectionText);
 		
-		#if !html5
 		scriptGroup.call('onCreatePost', []);
-		#end
 		changeSection(0, false);
 	}
 	
@@ -253,9 +247,7 @@ class FreeplayState extends AmongUIState
 			cachedCards = new FlxTypedGroup();
 		}
 		
-		#if !html5
 		scriptGroup.call('onSectionChange', [curMonth]);
-		#end
 		var num = 0;
 		
 		week_songs = [];
@@ -312,9 +304,7 @@ class FreeplayState extends AmongUIState
 			
 		animateUnlock();
 		refreshZ();
-		#if !html5
 		scriptGroup.call('onSectionPost', [curMonth]);
-		#end
 	}
 	
 	function animateUnlock(fast:Bool = false):Void
@@ -459,9 +449,7 @@ class FreeplayState extends AmongUIState
 		
 		changePortrait(change);
 		
-		#if !html5
 		scriptGroup.call('onSongChange', [song.songName]);
-		#end
 		intendedScore = Highscore.getScore(song.songName, 1);
 		intendedRating = Highscore.getRating(song.songName, 1);
 	}
@@ -475,9 +463,7 @@ class FreeplayState extends AmongUIState
 		
 		localCurrency = (song.lock == 'shop' && ws_lock[curSelect] ? song.currency : CosmicubeData.currentCurrency);
 		
-		#if !html5
 		scriptGroup.call('onPortraitChange', [porty, prevPort]);
-		#end
 		if (prevPort != porty)
 		{
 			portrait.loadGraphic(Paths.image(ext + 'portraits/' + porty)); // animation.play(week_songs[curSelect][2]);
@@ -825,30 +811,18 @@ class FreeplayState extends AmongUIState
 	
 	public static function loadSong(song:String, silent:Bool = false):Void
 	{
-		function startSong():Void
-		{
-			final ret = PlayState.prepareForSong(song);
-			
-			if (ret != null)
-			{
-				trace('THIS CHART IS INVALID! FUCK!');
-				return;
-			}
-			
-			final switchToCharter:Bool = (FlxG.keys.pressed.SHIFT && ClientPrefs.inDevMode);
-			
-			if (switchToCharter) ChartEditorState._song = PlayState.SONG;
-			
-			FlxG.switchState(switchToCharter ? ChartEditorState.new : PlayState.new);
-		}
+		// PlayState.storyMeta.difficulty = 1; // This would be 2 but I just made them all normal difficulty because -hard was annoying lol
 		
-		#if html5
-		FunkinAssets.loadHtml5SongAssets(song, startSong);
-		#else
-		startSong();
-		#end
+		final ret = PlayState.prepareForSong(song);
+		
+		if (ret != null) return trace('THIS CHART IS INVALID! FUCK!');
+		
+		final switchToCharter:Bool = (FlxG.keys.pressed.SHIFT && ClientPrefs.inDevMode);
+		
+		if (switchToCharter) ChartEditorState._song = PlayState.SONG;
+		
+		FlxG.switchState(switchToCharter ? ChartEditorState.new : PlayState.new);
 	}
-
 	
 	override function destroy()
 	{

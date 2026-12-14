@@ -45,18 +45,15 @@ You may change this anytime in the Options menu.
 				FlxTween.tween(warnText, {alpha: 0}, 1,
 				{
 					onComplete: function(twn:FlxTween) {
-						switchToTitle();
+						FlxG.switchState(TitleState.new);
 					}
 				});
 			}
 			else
 			{
-				// Keep the full warning transition on HTML5 too. The previous web-only
-				// shortcut switched to the title immediately, cutting off the warning's
-				// final animation and making it look like it never finished.
 				FlxFlicker.flicker(warnText, 1, 0.1, false, true, function(flk:FlxFlicker) {
 					new FlxTimer().start(0.5, function(tmr:FlxTimer) {
-						switchToTitle();
+						FlxG.switchState(TitleState.new);
 					});
 				});
 			}
@@ -65,12 +62,5 @@ You may change this anytime in the Options menu.
 		}
 		
 		super.update(elapsed);
-	}
-
-	function switchToTitle():Void
-	{
-		// Init already finished loading the title library before this warning was
-		// shown, so do not start another asynchronous library load here.
-		FlxG.switchState(TitleState.new);
 	}
 }

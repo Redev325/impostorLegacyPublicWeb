@@ -162,25 +162,8 @@ class WeekData
 		var txtPath = Paths.getPath('data/weeks/weekList.txt');
 		if (!FunkinAssets.exists(txtPath)) txtPath = Paths.getPath('weeks/weekList.txt');
 		
-		var sexList:Array<String> = CoolUtil.coolTextFile(txtPath);
-
-		#if html5
-		// The HTML5 package does not contain the old weekList.txt file. The
-		// actual core week files live under assets/data/weeks, so discover them
-		// directly from the Lime/OpenFL asset library instead of relying on the
-		// desktop FileSystem path layout (assets/weeks/...).
-		if (sexList.length == 0)
-		{
-			final coreWeeksDirectory:String = Paths.getCorePath('data/weeks');
-			for (file in FunkinAssets.readDirectory(coreWeeksDirectory))
-			{
-				if (!file.endsWith('.json')) continue;
-				sexList.push(file.withoutExtension());
-			}
-		}
-		#end
+		final sexList:Array<String> = CoolUtil.coolTextFile(txtPath);
 		
-		#if !html5
 		for (i in 0...sexList.length)
 		{
 			for (j in 0...directories.length)
@@ -215,7 +198,6 @@ class WeekData
 			}
 		}
 		
-		#end
 		#if MODS_ALLOWED
 		for (i in 0...directories.length)
 		{
@@ -242,34 +224,6 @@ class WeekData
 						addWeek(file.withoutExtension(), path, directories[i], i, originalLength);
 					}
 				}
-			}
-		}
-		#end
-
-		#if html5
-		// HTML5 core weeks are virtual assets inside the preloaded menus library.
-		// Prefer normal virtual-directory enumeration, but keep a deterministic
-		// fallback list because some OpenFL/Lime HTML5 builds do not expose every
-		// virtual directory entry through Assets.list().
-		final html5WeeksDirectory:String = Paths.getCorePath('data/weeks');
-		for (file in FunkinAssets.readDirectory(html5WeeksDirectory))
-		{
-			if (!file.endsWith('.json')) continue;
-			final weekId:String = file.withoutExtension();
-			addWeek(weekId, Path.join([html5WeeksDirectory, file]), Paths.getCorePath(), 0, 1);
-		}
-
-		if (weeksList.length == 0)
-		{
-			final fallbackWeeks:Array<String> = [
-				'week1', 'week2', 'week3', 'week4', 'week4Crisis', 'week4Finale',
-				'week5', 'week6', 'week7', 'week7Bonus', 'week8', 'week8Bonus',
-				'week9', 'week10', 'week10Bonus', 'week11', 'weekBonus', 'weekCval'
-			];
-			for (weekId in fallbackWeeks)
-			{
-				final weekPath:String = html5WeeksDirectory + '/' + weekId + '.json';
-				addWeek(weekId, weekPath, Paths.getCorePath(), 0, 1);
 			}
 		}
 		#end

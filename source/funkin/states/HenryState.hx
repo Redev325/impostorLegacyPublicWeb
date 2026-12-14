@@ -2,9 +2,6 @@ package funkin.states;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
-#if html5
-import funkin.backend.Html5Video;
-#end
 
 import funkin.data.Chart;
 import funkin.data.Song;
@@ -17,9 +14,7 @@ import openfl.utils.Assets as OpenFlAssets;
 
 class HenryState extends MusicBeatState
 {
-	#if VIDEOS_ALLOWED
 	var video:FunkinVideoSprite;
-	#end
 	
 	var freezeFrame:FlxSprite;
 	var grad:FlxSprite;
@@ -81,13 +76,13 @@ class HenryState extends MusicBeatState
 			if (i != stare) i.y -= FlxG.height * 0.15;
 			add(i);
 			
-			stupid++;
+			stupid++; // this is fucking dumb
 		}
+		// obj specific position edits
 		mic.x -= FlxG.width * 0.15;
 		sock.x += FlxG.width * 0.15;
 		stare.y += FlxG.height * 0.15;
 		
-		#if VIDEOS_ALLOWED
 		video = new FunkinVideoSprite(0, 0, false);
 		video.onFormat(() -> {
 			video.setGraphicSize(0, FlxG.height);
@@ -97,22 +92,13 @@ class HenryState extends MusicBeatState
 		});
 		video.onStart(() -> {
 			new FlxTimer().start(0.1, function(tmr:FlxTimer) {
+				// this is honestly really fucking stupid
 				video.visible = true;
 			});
 		});
 		add(video);
 		video.onEnd(options, true);
 		if (video.load(Paths.video(Paths.sanitize('henry/henryIntro')))) video.delayAndStart();
-		#elseif html5
-		Html5Video.play(
-			'assets/videos/henry/henryIntro.mp4',
-			function() {},
-			options,
-			startWeek
-		);
-		#else
-		startWeek();
-		#end
 		
 		optionsObjs = [mic, sock, stare];
 	}
@@ -146,25 +132,13 @@ class HenryState extends MusicBeatState
 				}
 			}
 			
-			if (!FlxG.mouse.overlaps(stare) && !FlxG.mouse.overlaps(mic) && !FlxG.mouse.overlaps(sock)) over = false;
+			if (!FlxG.mouse.overlaps(stare) && !FlxG.mouse.overlaps(mic) && !FlxG.mouse.overlaps(sock)) over = false; // i feel like this kind of sucks but whatever
 		}
 	}
 	
 	function fail(selection:String)
 	{
 		canClick = false;
-
-		#if html5
-		final videoPath:String = 'assets/videos/henry/' + selection + '.mp4';
-		switch (selection)
-		{
-			case 'mic':
-				FlxG.mouse.visible = false;
-				Html5Video.play(videoPath, function() {}, startWeek, reset);
-			default:
-				Html5Video.play(videoPath, function() {}, reset, reset);
-		}
-		#elseif VIDEOS_ALLOWED
 		switch (selection)
 		{
 			case 'mic':
@@ -173,20 +147,15 @@ class HenryState extends MusicBeatState
 			default:
 				video.onEnd(reset, true);
 		}
-
+		
 		if (video.load(Paths.video(Paths.sanitize('henry/' + selection)))) video.delayAndStart();
-		#end
 	}
 	
 	function options():Void
 	{
 		freezeFrame.visible = true;
 		grad.visible = true;
-		#if html5
-		Html5Video.stop();
-		#elseif VIDEOS_ALLOWED
 		video.visible = false;
-		#end
 		
 		for (i in 0...objNames.length)
 		{
@@ -205,11 +174,7 @@ class HenryState extends MusicBeatState
 	function reset()
 	{
 		canClick = true;
-		#if html5
-		Html5Video.stop();
-		#elseif VIDEOS_ALLOWED
 		video.visible = false;
-		#end
 		for (i in [sock, stare, mic, freezeFrame, grad])
 		{
 			i.visible = true;

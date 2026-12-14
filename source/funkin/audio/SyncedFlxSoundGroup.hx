@@ -1,10 +1,5 @@
 package funkin.audio;
 
-import openfl.media.Sound;
-import openfl.events.Event;
-import openfl.events.IOErrorEvent;
-import openfl.net.URLRequest;
-
 import flixel.util.FlxSignal;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.sound.FlxSound;
@@ -235,11 +230,6 @@ class PlayableSong extends VocalGroup
 	public var trackSwap:Bool = false;
 	public var splitVocals:Bool = false;
 	
-	#if html5
-	public var ready:Bool = false;
-	public var loading:Bool = false;
-	#end
-	
 	public function populate(?data:Song):Void
 	{
 		volume = 1;
@@ -247,77 +237,15 @@ class PlayableSong extends VocalGroup
 		if (data == null)
 		{
 			Logger.log('Song provided was null. Cannot create tracks', WARN);
+			
 			return;
 		}
+		
+		volume = 1;
 		
 		splitVocals = false;
 		trackSwap = data.trackSwap ?? false;
 		
-		#if html5
-		loading = true;
-		ready = false;
-		
-		final songPath:String = Paths.sanitize(data.song);
-		final songFolder:String = songPath == 'dlow' ? "d'low" : songPath;
-		final instFile:String = trackSwap ? 'Track-main.ogg' : 'Inst.ogg';
-		final instUrl:String = 'assets/songs/' + songFolder + '/' + instFile;
-		final songLibrary:String = 'song_' + (songPath == 'dlow' ? 'd_low' : songPath);
-		final instAssetId:String = songLibrary + ':' + instUrl;
-		
-		final instSound:FlxSound = new FlxSound();
-		inst = instSound;
-		add(instSound);
-		
-		// Load the browser Sound asynchronously, then attach the decoded object
-		// to FlxSound. This matches the Flixel API available in this project.
-		FunkinAssets.loadHtml5SoundObject(instAssetId, [instUrl], function(loaded:Null<Sound>) {
-			if (loaded == null)
-			{
-				Logger.log('HTML5 instrument URL load failed: ' + instUrl, ERROR);
-				loading = false;
-				ready = false;
-				return;
-			}
-			try
-			{
-				instSound.loadEmbedded(loaded);
-				loading = false;
-				ready = true;
-			}
-			catch (e:Dynamic)
-			{
-				Logger.log('HTML5 instrument attach failed: ' + instUrl + '\\nException: ' + e, ERROR);
-				loading = false;
-				ready = false;
-			}
-		});
-		
-		if (!trackSwap && data.needsVoices)
-		{
-			final voiceUrl:String = 'assets/songs/' + songFolder + '/Voices.ogg';
-			final voiceAssetId:String = songLibrary + ':' + voiceUrl;
-			final voiceTrack:FlxSound = new FlxSound();
-			addPlayerVocals(voiceTrack);
-			
-			FunkinAssets.loadHtml5SoundObject(voiceAssetId, [voiceUrl], function(loaded:Null<Sound>) {
-				if (loaded == null)
-				{
-					Logger.log('HTML5 vocals URL load failed: ' + voiceUrl, WARN);
-					return;
-				}
-				try
-				{
-					voiceTrack.loadEmbedded(loaded);
-				}
-				catch (e:Dynamic)
-				{
-					Logger.log('HTML5 vocals attach failed: ' + voiceUrl + '\\nException: ' + e, WARN);
-				}
-			});
-		}
-		
-		if (trackSwap) opponentVolume = 0;
-		#else
 		if (trackSwap)
 		{
 			final instSnd = Paths.trackSwap(data.song, 'main');
@@ -340,7 +268,10 @@ class PlayableSong extends VocalGroup
 			if (data.needsVoices)
 			{
 				var playerSound = Paths.voices(data.song, 'player');
-				if (playerSound == null) playerSound = Paths.voices(data.song, null);
+				if (playerSound == null)
+				{
+					playerSound = Paths.voices(data.song, null);
+				}
 				if (playerSound != null) addPlayerVocals(new FlxSoundEx().loadEmbedded(playerSound));
 				
 				final opponentSound = Paths.voices(data.song, 'opp');
@@ -349,9 +280,8 @@ class PlayableSong extends VocalGroup
 				splitVocals = playerVocals.length != 0 && opponentVocals.length != 0;
 			}
 		}
-		#end
 	}
-
+	
 	override public function play(forceRestart:Bool = false, startTime:Float = 0.0, ?endTime:Null<Float>)
 	{
 		if (trackSwap && inst != null) inst.volume = 0;

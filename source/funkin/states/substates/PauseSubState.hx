@@ -252,19 +252,9 @@ class PauseSubState extends funkin.backend.MusicBeatSubstate
 	
 	public static function getSongInfo(songID:String):Array<String>
 	{
-		final safeSong:String = Paths.sanitize(songID);
-		#if html5
-		final cached:Null<String> = FunkinAssets.getHtml5SongInfo(safeSong);
-		if (cached != null && cached.trim().length > 0)
-		{
-			final info:Array<String> = [for (line in cached.split("\n")) line.replace("\r", "").trim()];
-			if (info.length > 0 && info[0].length > 0) return info;
-		}
-		#else
-		var txt = Paths.getPath('songs/' + safeSong + '/info.txt', NORMAL);
+		var txt = Paths.getPath('songs/' + Paths.sanitize(songID) + '/info.txt', NORMAL);
 		var info:Array<String> = CoolUtil.coolTextFile(txt);
 		if (info != null && info.length > 0) return info;
-		#end
 		return ['UNKNOWN', 'NO SONG INFO FOUND'];
 	}
 	
@@ -351,15 +341,6 @@ class PauseSubState extends funkin.backend.MusicBeatSubstate
 	{
 		PlayState.instance.paused = true;
 		PlayState.instance.audio?.stop();
-
-		#if html5
-			// Gameplay dependencies remain in the static HTML5 caches, so a
-			// restart must reset immediately instead of starting another round
-			// of asynchronous asset requests while the pause state is alive.
-			FlxG.resetState();
-			return;
-		#end
-
 		FlxG.resetState();
 	}
 }

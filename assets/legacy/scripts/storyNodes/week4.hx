@@ -68,11 +68,10 @@ function onAccept():Void {
 		
 		FlxG.sound.music.volume = 0;
 		FlxG.sound.play(Paths.sound('kill'), .9);
-		FlxTimer.wait(1, () -> StoryMenuState.loadWeek(meta, function() lockMovement = false));
+		FlxTimer.wait(1, () -> StoryMenuState.loadWeek(meta));
 	} else {
 		lockMovement = true;
-		openSubState(new funkin.states.substates.MissCounterSubstate(function(misses:Int)
-			StoryMenuState.loadWeek(meta, function() lockMovement = false)));
+		openSubState(new funkin.states.substates.MissCounterSubstate(function(misses:Int) StoryMenuState.loadWeek(meta)));
 	}
 	
 	return Function_Stop;

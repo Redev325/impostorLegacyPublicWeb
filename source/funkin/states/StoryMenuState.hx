@@ -12,7 +12,6 @@ import flixel.util.FlxStringUtil;
 import funkin.objects.HealthIcon;
 
 import flixel.group.FlxSpriteGroup;
-import flixel.input.keyboard.FlxKey;
 
 class StoryMenuState extends AmongUIState
 {
@@ -54,12 +53,10 @@ class StoryMenuState extends AmongUIState
 		FunkinAssets.cache.clearStoredMemory();
 		// FunkinAssets.cache.clearUnusedMemory();
 		
-		maze = new StoryNode(0, 0, 'root');
+		maze = new StoryNode('root');
 		cruiser = new StoryCruiser();
 		
-		#if !html5
 		DiscordClient.changePresence("Story Menu");
-		#end
 		
 		PlayState.missLimit = false;
 		FlxG.mouse.visible = true;
@@ -67,9 +64,7 @@ class StoryMenuState extends AmongUIState
 		persistentUpdate = true;
 		
 		initStory();
-		#if !html5
 		initStateScript();
-		#end
 		
 		highscore_string = Lang.str('highscore');
 		
@@ -142,9 +137,7 @@ class StoryMenuState extends AmongUIState
 		FlxG.camera.follow(cruiser, TOPDOWN, .15);
 		FlxG.camera.snapToTarget();
 		
-		#if !html5
 		scriptGroup.call('onCreatePost', []);
-		#end
 	}
 	
 	public function initStory():Void
@@ -160,19 +153,12 @@ class StoryMenuState extends AmongUIState
 			var week:WeekData = WeekData.weeksLoaded.get(weekID);
 			var node:NodeData = week.node;
 			
-			// The finale has no node in its original data, but it is the next
-			// Story Mode week after Week 4.
-			if (node == null && weekID == 'week4Finale')
-			{
-				node = {parent: 'week4', direction: 'east'};
-			}
-			
 			if (node != null)
 			{
 				Mods.currentModDirectory = week.folder;
 				
 				var parent:String = (node.parent ?? 'root');
-				var newNode:StoryNode = new StoryNode(0, 0, weekID, week);
+				var newNode:StoryNode = new StoryNode(weekID, week);
 				tempNodes.set(weekID, newNode);
 				
 				if (parent == weekID) continue;
@@ -255,88 +241,35 @@ class StoryMenuState extends AmongUIState
 	
 	public function accept():Void
 	{
-		final node:StoryNode = nodes.get(currentNode) ?? cast cruiser.followingNode;
-		if (node == null) return;
+		var node:StoryNode = cast cruiser.followingNode;
 		
 		if (node.curScript?.executeFunc('onAccept', [], node) == ScriptConstants.STOP_FUNC) return;
 		
-		if (node.meta == null) return;
-		if (!node.unlocked)
+		if (node?.meta != null)
 		{
-			lockAnim(node);
-			return;
+			FlxG.sound.play(Paths.sound('panelAppear'), .5);
+			lockMovement = true;
+			loadWeek(node.meta);
 		}
-		
-		if (lockMovement) return;
-		FlxG.sound.play(Paths.sound('panelAppear'), .5);
-		lockMovement = true;
-		loadWeek(node.meta, function() lockMovement = false);
 	}
 	
-	public static function loadWeek(week:WeekData, ?onLoadFailed:Void->Void):Void
+	public static function loadWeek(week:WeekData):Void
 	{
-		if (week == null || week.songs == null || week.songs.length == 0)
-		{
-			if (onLoadFailed != null) onLoadFailed();
-			return;
-		}
+		if (week == null) return;
 		
-		final playlist:Array<String> = [for (song in week.songs) song[0]];
-		if (playlist.length == 0)
-		{
-			if (onLoadFailed != null) onLoadFailed();
-			return;
-		}
-		
-		for (songName in playlist)
-		{
-			if (songName == null || StringTools.trim(Std.string(songName)).length == 0)
-			{
-				Logger.log('Story Mode week ' + week.fileName + ' contains an empty song entry', ERROR);
-				if (onLoadFailed != null) onLoadFailed();
-				return;
-			}
-		}
+		var playlist:Array<String> = [for (song in week.songs) song[0]];
 		
 		PlayState.storyMeta.curWeek = WeekData.weeksList.indexOf(week.fileName);
 		PlayState.storyMeta.currency = week.currency;
 		PlayState.storyMeta.playlist = playlist;
 		PlayState.storyMeta.misses = 0;
 		PlayState.storyMeta.score = 0;
-		PlayState.isStoryMode = true;
-		PlayState.chartingMode = false;
-		PlayState.seenCutscene = false;
 		
-		WeekData.setDirectoryFromWeek(week);
+		PlayState.SONG = Chart.fromSong(PlayState.storyMeta.playlist[0], PlayState.storyMeta.difficulty);
 		
-		function startWeek():Void
-		{
-			try
-			{
-				final ret = PlayState.prepareForSong(playlist[0], PlayState.storyMeta.difficulty, true);
-				if (ret != null)
-				{
-					Logger.log('Failed to prepare Story Mode song ' + playlist[0] + '\\nException: ' + ret, ERROR);
-					if (onLoadFailed != null) onLoadFailed();
-					return;
-				}
-				
-				FlxG.switchState(PlayState.new);
-			}
-			catch (e)
-			{
-				Logger.log('Failed to start Story Mode week ' + week.fileName + '\\nException: ' + e, ERROR);
-				if (onLoadFailed != null) onLoadFailed();
-			}
-		}
-		
-		#if html5
-		FunkinAssets.loadHtml5SongAssets(playlist[0], startWeek, onLoadFailed);
-		#else
-		startWeek();
-		#end
+		FlxG.switchState(PlayState.new);
 	}
-
+	
 	var wasPressingCruiser:Bool = false;
 	
 	public override function update(elapsed:Float):Void
@@ -345,51 +278,19 @@ class StoryMenuState extends AmongUIState
 		{
 			if (FlxG.sound.music != null && FlxG.sound.music.volume < .7) FlxG.sound.music.volume += (.5 * elapsed);
 			
-			// Keep configured Controls bindings, with raw keyboard fallbacks so
-			// Story Mode still works if saved bindings are missing or corrupted.
-			if (controls.UI_LEFT_P || FlxG.keys.justPressed.LEFT) moveCruiser(WEST);
-			if (controls.UI_RIGHT_P || FlxG.keys.justPressed.RIGHT) moveCruiser(EAST);
-			if (controls.UI_DOWN_P || FlxG.keys.justPressed.DOWN) moveCruiser(SOUTH);
-			if (controls.UI_UP_P || FlxG.keys.justPressed.UP) moveCruiser(NORTH);
-			if (controls.BACK || FlxG.keys.justPressed.ESCAPE) exit();
+			if (controls.UI_LEFT_P) moveCruiser(WEST);
+			if (controls.UI_RIGHT_P) moveCruiser(EAST);
+			if (controls.UI_DOWN_P) moveCruiser(SOUTH);
+			if (controls.UI_UP_P) moveCruiser(NORTH);
+			if (controls.ACCEPT) accept();
 			
 			if (FlxG.mouse.justPressed)
 			{
 				wasPressingCruiser = FlxG.mouse.overlaps(cruiser);
 			}
-			else if (FlxG.mouse.justReleased)
+			else if (FlxG.mouse.justReleased && wasPressingCruiser && FlxG.mouse.overlaps(cruiser))
 			{
-				var clickedNode:StoryNode = null;
-				final mouseWorld = FlxG.mouse.getWorldPosition(FlxG.camera);
-				for (node in nodes)
-				{
-					if (node == null || !node.exists || !node.visible) continue;
-					final dx:Float = mouseWorld.x - node.x;
-					final dy:Float = mouseWorld.y - node.y;
-					final hitRadius:Float = 115;
-					if (Math.sqrt(dx * dx + dy * dy) <= hitRadius)
-					{
-						clickedNode = node;
-						break;
-					}
-				}
-				if (clickedNode != null)
-				{
-					if (clickedNode.unlocked)
-					{
-						goTo(clickedNode);
-						accept();
-					}
-					else
-					{
-						goTo(clickedNode);
-						lockAnim(clickedNode);
-					}
-				}
-				else if (wasPressingCruiser)
-				{
-					accept();
-				}
+				accept();
 			}
 			
 			var wDeadzone:Float = Math.min((800 - (FlxG.width + 800) * (1 - FlxG.camera.zoom)), (FlxG.camera.width - cruiser.width) * .5);
@@ -399,14 +300,6 @@ class StoryMenuState extends AmongUIState
 			if (canZoom && FlxG.mouse.wheel != 0) FlxG.camera.zoom = FlxMath.bound(FlxG.camera.zoom + FlxG.mouse.wheel * FlxG.camera.zoom / 10, .25, .45);
 		}
 		
-		super.update(elapsed);
-
-		// Process acceptance after the base state has refreshed keyboard/action
-		// input for this frame. Raw Enter/Space remain available even if a saved
-		// control binding is missing.
-		if (!lockMovement && (controls.ACCEPT || FlxG.keys.justPressed.ENTER || FlxG.keys.justPressed.SPACE))
-			accept();
-
 		final cruiserScaleMult:Float = (!lockMovement && FlxG.mouse.overlaps(cruiser) ? (FlxG.mouse.pressed && wasPressingCruiser ? .9 : 1.1) : 1);
 		cruiser.scale.x = cruiser.scale.y = MathUtil.fpsLerp(cruiser.scale.x, cruiserScaleMult, .35);
 		
@@ -414,6 +307,8 @@ class StoryMenuState extends AmongUIState
 		if (Math.abs(intendedScore - lerpScore) < 10) lerpScore = intendedScore;
 		
 		if (weekScore.visible) weekScore.text = ('${highscore_string}: ' + FlxStringUtil.formatMoney(Math.round(lerpScore), false));
+		
+		super.update(elapsed);
 	}
 	
 	override function closeSubState()

@@ -7,37 +7,34 @@ import flixel.FlxG;
 import flixel.input.keyboard.FlxKey;
 
 /**
- * Initiation state that prepares backend classes and returns to menus when finished.
+ * Initiation state that prepares backend classes and returns to menus when finished
+ * 
+ * There is no need to open this beyond the first time
  */
 @:nullSafety(Strict)
 class Init extends FlxState
 {
-		override public function create():Void
-	{
-		initializeGame();
-	}
-
-	function initializeGame():Void
+	override public function create():Void
 	{
 		// load settings/save
 		funkin.input.Controls.init();
-
+		
 		ClientPrefs.load();
-
+		
 		funkin.data.Highscore.load();
-
-		if (FlxG.save.data.weekCompleted != null)
-			funkin.states.StoryMenuState.weekCompleted = FlxG.save.data.weekCompleted;
-
+		
+		if (FlxG.save.data.weekCompleted != null) funkin.states.StoryMenuState.weekCompleted = FlxG.save.data.weekCompleted;
+		
 		FlxSprite.defaultAntialiasing = ClientPrefs.globalAntialiasing;
-
-		// Discord RPC disabled for HTML5
-
+		
+		DiscordClient.check();
+		
 		#if MODS_ALLOWED
 		funkin.Mods.pushGlobalMods();
 		funkin.Mods.loadTopMod();
 		#end
-
+		
+		// set some flixel settings
 		FlxG.fixedTimestep = false;
 		FlxG.game.focusLostFramerate = 60;
 		FlxG.sound.muteKeys = ClientPrefs.muteKeys;
@@ -46,43 +43,40 @@ class Init extends FlxState
 		FlxG.keys.preventDefaultKeys = [TAB];
 		FlxG.mouse.visible = false;
 		FlxG.plugins.drawOnTop = true;
-
+		
 		FlxG.scaleMode = new funkin.backend.FunkinRatioScaleMode();
 		FlxG.signals.preStateSwitch.add((cast FlxG.scaleMode : funkin.backend.FunkinRatioScaleMode).resetSize);
-
+		
 		FlxG.sound.music = new extensions.flixel.FlxSoundEx();
 		FlxG.sound.music.persist = true;
-
+		
+		// ready backends
 		funkin.data.Lang.reloadLangFile();
-
+		
 		funkin.backend.plugins.HotReloadPlugin.init();
+		
 		funkin.backend.plugins.DebugTextPlugin.init();
+		
 		funkin.backend.plugins.FullScreenPlugin.init();
+		
 		funkin.scripts.FunkinScript.init();
-
+		
 		#if VIDEOS_ALLOWED
 		funkin.video.FunkinVideoSprite.init();
 		#end
-
+		
 		#if FEATURE_DEBUG_TRACY
 		funkin.utils.WindowUtil.initTracy();
 		#end
-
+		
 		funkin.scripting.PluginsManager.prepareSignals();
 		funkin.scripting.PluginsManager.populate();
-
+		
 		FunkinAssets.cache.currentTrackedSounds.addPermanentKey('assets/music/freakyMenu.ogg');
-
+		
 		super.create();
-
-		#if html5
-		// Release HTML5 boots through the Nightmare Vision splash. Debug builds
-		// still enter the title state directly because Main.startMeta.skipSplash is true.
-		final nextState:Class<FlxState> = Main.startMeta.skipSplash ? Main.startMeta.initialState : Splash;
-		FlxG.switchState(() -> Type.createInstance(nextState, []));
-		#else
+		
 		final nextState:Class<FlxState> = Main.startMeta.skipSplash || !ClientPrefs.toggleSplashScreen ? Main.startMeta.initialState : Splash;
 		FlxG.switchState(() -> Type.createInstance(nextState, []));
-		#end
 	}
 }

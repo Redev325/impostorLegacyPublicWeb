@@ -287,12 +287,12 @@ function onFirstEventPush(event:EventNote) // I had to add this callback to all 
 			if (ClientPrefs.photosensitive)
 			{
 				flashSprite.camera = camHUD;
-				addToState(flashSprite);
+				insert(0, flashSprite);
 			}
 			else
 			{
 				flashSprite.camera = camOther;
-				addToState(flashSprite);
+				add(flashSprite);
 			}
 		case 'Optional Captions':
 			prepareCaptions();

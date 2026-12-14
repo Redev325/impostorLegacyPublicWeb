@@ -25,16 +25,6 @@ class CosmicubeSelectState extends AmongUIState
 	
 	public override function create():Void
 	{
-		// Story Mode changes the persistent main camera's viewport and follow
-		// target. Reset that camera before drawing Cosmicube cards so the selector
-		// always uses the normal full-screen view, regardless of which menu was
-		// visited immediately before it.
-		FlxG.camera.target = null;
-		FlxG.camera.setPosition(0, 0);
-		FlxG.camera.setSize(FlxG.width, FlxG.height);
-		FlxG.camera.scroll.set(0, 0);
-		FlxG.camera.zoom = 1;
-		
 		super.create();
 		
 		add(turboGroup = new TurboControlGroup());
@@ -42,89 +32,31 @@ class CosmicubeSelectState extends AmongUIState
 		turboGroup.add(controlUP);
 		
 		CosmicubeData.reload();
-		
-		// The locker preload is not required to render the Cosmicube selector.
-		// On HTML5 it can request deferred cosmetic assets before the selector
-		// has finished creating its own cards, so defer that preload until the
-		// locker is actually opened.
-		#if !html5
 		CosmeticsSubstate.preloadForFreeplay();
-		#end
 		
-		#if !html5
 		DiscordClient.changePresence("Cosmicube Menu");
-		#end
 		
 		var prevMod:Null<String> = Mods.currentModDirectory;
 		Mods.currentModDirectory = null;
 		
 		persistentUpdate = true;
 		
-		#if !html5
 		initStateScript();
-		#end
 		
 		add(upperBar);
 		add(backButton).revive();
 		
 		add(cards);
 		cards.setPosition(40, upperBar.height + 40);
-		cards.camera = FlxG.camera;
-		cards.visible = true;
-		cards.active = true;
-		cards.zIndex = 5;
 		
-		// Always keep the built-in VS IMPOSTOR cube renderable on HTML5, even if
-		// an asset-list lookup returns no cube IDs.
-		var cubeIDs:Array<String> = CosmicubeData.cosmicubeList.copy();
-		#if html5
-		if (cubeIDs.length == 0)
-		{
-			final fallbackMeta:CosmicubeMetadata =
-			{
-				title: 'VS IMPOSTOR COSMICUBE',
-				currency: 'beans',
-				fileName: 'impostor',
-				mod: null
-			};
-			CosmicubeData.cosmicubeList.push('impostor');
-			CosmicubeData.cosmicubeMetas.set('impostor', fallbackMeta);
-			CosmicubeData.cosmicubeItems.set('impostor', []);
-			cubeIDs.push('impostor');
-		}
-		#end
-		
-		#if html5
-		// The built-in VS IMPOSTOR cube is the only core cube on this build.
-		// Create its card directly so the selector never depends on virtual
-		// directory enumeration or an empty runtime cube list.
-		var builtInMeta:CosmicubeMetadata = CosmicubeData.cosmicubeMetas.get('impostor');
-		if (builtInMeta == null)
-		{
-			builtInMeta =
-			{
-				title: 'VS IMPOSTOR COSMICUBE',
-				currency: 'beans',
-				fileName: 'impostor',
-				mod: null
-			};
-			CosmicubeData.cosmicubeMetas.set('impostor', builtInMeta);
-			if (!CosmicubeData.cosmicubeList.contains('impostor')) CosmicubeData.cosmicubeList.push('impostor');
-			if (!CosmicubeData.cosmicubeItems.exists('impostor')) CosmicubeData.cosmicubeItems.set('impostor', []);
-		}
-		
-		Mods.currentModDirectory = null;
-		cards.add(new CosmicubeCard(0, 0, builtInMeta));
-		#else
-		for (id in cubeIDs)
+		for (id in CosmicubeData.cosmicubeList)
 		{
 			var meta:CosmicubeMetadata = (CosmicubeData.cosmicubeMetas.get(id) ?? CosmicubeData.fallbackMeta);
 			
 			Mods.currentModDirectory = meta.mod;
 			
-			cards.add(new CosmicubeCard(0, 0, meta));
+			cards.add(new CosmicubeCard(meta));
 		}
-		#end
 		
 		Mods.currentModDirectory = prevMod;
 		
@@ -142,9 +74,7 @@ class CosmicubeSelectState extends AmongUIState
 		
 		select(0);
 		
-		#if !html5
 		scriptGroup.call('onCreatePost', []);
-		#end
 	}
 	
 	override function closeSubState():Void
@@ -223,12 +153,6 @@ class CosmicubeSelectState extends AmongUIState
 	
 	public function select(mod:Int = 0):Void
 	{
-		if (cards.length == 0)
-		{
-			curSelect = 0;
-			return;
-		}
-		
 		var lastCard:CosmicubeCard = cards.members[curSelect];
 		
 		FlxG.sound.play(Paths.sound('scrollMenu'), .6);
@@ -241,10 +165,7 @@ class CosmicubeSelectState extends AmongUIState
 		{
 			lastCard.select(false);
 		}
-		if (nextCard != null)
-		{
-			nextCard.select(true);
-		}
+		nextCard.select(true);
 	}
 	
 	public function selectLooksie(isIt:Bool):Void

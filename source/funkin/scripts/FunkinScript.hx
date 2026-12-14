@@ -86,19 +86,8 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		
 		function log(x:String, ?pos:haxe.PosInfos, level:ErrorSeverity)
 		{
-			// SReturn is Iris/HScript's internal return control flow, not an error.
-			// Do not surface it in the in-game error display.
-			if (FunkinScript.isEscapedScriptReturn(x)) return;
 			final prefix:String = ErrorSeverityTools.getPrefix(level);
-
-			#if html5
-			if (level == ERROR || level == FATAL)
-			{
-				final diagnostic:String = formatPosInfos(pos.fileName, pos.lineNumber, '[HScript ' + prefix + '] ' + x, '');
-				PlayState.recordHtml5Diagnostic(diagnostic);
-			}
-			#end
-
+			
 			DebugTextPlugin.addText(formatPosInfos(pos.fileName, pos.lineNumber, x, prefix == '' ? '' : '$prefix:'), Logger.getHexColourFromSeverity(Severity.fromIris(level)));
 			
 			Iris.logLevel(level, x, pos);
@@ -136,13 +125,7 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		name ??= file;
 		
 		modFolder ??= Paths.getModFolder(file, 'scripts');
-
-		#if html5
-		final cachedText:Null<String> = FunkinAssets.getHtml5SongScript(file);
-		if (cachedText != null)
-			return new FunkinScript(cachedText, name, additionalVars, shareables, modFolder);
-		#end
-
+		
 		return new FunkinScript(FunkinAssets.getContent(file), name, additionalVars, shareables, modFolder);
 	}
 	
@@ -150,17 +133,9 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 	 * is true if parsing failed
 	 */
 	@:noCompletion public var __garbage:Bool = false;
-	/** Last parser/constructor exception retained for freeze reports. */
-	public var lastErrorMessage:String = "";
 	
 	public var modFolder:Null<String>;
 	
-	public static function isEscapedScriptReturn(e:Dynamic):Bool
-	{
-		final value:String = Std.string(e);
-		return value == 'SReturn' || value.endsWith('.SReturn');
-	}
-
 	public function new(script:String, ?name:String = "Script", ?additionalVars:Map<String, Any>, ?shareables:Sharables, ?modFolder:String)
 	{
 		super(script, {name: name, autoRun: false, autoPreset: false}, shareables);
@@ -193,11 +168,7 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		catch (e)
 		{
 			__garbage = true;
-			lastErrorMessage = Std.string(e);
-			Logger.log('[${name}]: PARSING ERROR: $e', ERROR, false);
-			#if html5
-			PlayState.recordHtml5Diagnostic(formatPosInfos(name, 0, '[HScript parse/load error] ' + Std.string(e), 'ERROR: '));
-			#end
+			Logger.log('[${name}]: PARSING ERROR: $e', ERROR, true);
 		}
 		return ret;
 	}
@@ -227,19 +198,11 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 				{
 					returnVal = Reflect.callMethod(theObject, daFunc, parameters ?? []);
 				}
-				catch (e:Dynamic)
+				catch (e:haxe.Exception)
 				{
-					// SReturn is HScript control flow. Other script exceptions are
-					// reported but must not freeze the entire HTML5 PlayState.
-					if (!isEscapedScriptReturn(e))
-					{
-						final pos = interp != null ? interp.posInfos() : Iris.getDefaultPos(name);
-						final message:String = formatPosInfos(pos.fileName, pos.lineNumber, '[HScript runtime error] ' + Std.string(e), 'ERROR: ');
-						DebugTextPlugin.addText(message, FlxColor.RED);
-						#if html5
-						PlayState.recordHtml5Diagnostic(message);
-						#end
-					}
+					#if sys
+					Sys.println(e.message);
+					#end
 				}
 				
 				for (key in defaultShit.keys())
@@ -257,25 +220,6 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 	override function preset()
 	{
 		super.preset();
-
-		// Some Flixel methods are inline and disappear from JavaScript reflection,
-		// so legacy HScript needs small native bridges for the HTML5 build.
-		set('dialogueScreenCenter', function(sprite:flixel.FlxObject, ?axes:flixel.util.FlxAxes):Void {
-			if (sprite != null) sprite.screenCenter(axes ?? flixel.util.FlxAxes.XY);
-		});
-		set('dialogueUpdateDefaultFormat', function(text:flixel.text.FlxText):Void {
-			if (text != null && text.textField != null)
-			{
-				// FlxText._defaultFormat is private; retrieve the existing format
-				// through reflection, then apply it via the public TextField API.
-				final format:Dynamic = Reflect.field(text, '_defaultFormat');
-				if (format != null) text.textField.defaultTextFormat = cast format;
-			}
-		});
-		set('dialogueColorFromString', function(value:String):Int {
-			final parsed:Null<flixel.util.FlxColor> = flixel.util.FlxColor.fromString(value);
-			return parsed == null ? 0xFFFFFFFF : (cast parsed : Int);
-		});
 		
 		#if hl
 		set('Math', hl.HLFixes.HLMath);
@@ -289,35 +233,14 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		
 		for (k => v in funkin.data.Defines.defines) parser.preprocesorValues.set(k, v);
 		
-		#if html5
-		// Some Std methods (notably Std.int) are extern/inline and therefore do not
-		// survive reflection into HScript on JavaScript. Expose real function values.
-		set("Std", {
-			int: function(value:Dynamic):Int return Std.int(value),
-			parseInt: function(value:String):Null<Int> return Std.parseInt(value),
-			parseFloat: function(value:String):Float return Std.parseFloat(value),
-			string: function(value:Dynamic):String return Std.string(value),
-			isOfType: function(value:Dynamic, type:Dynamic):Bool return Std.isOfType(value, type),
-			random: function(max:Int):Int return Std.random(max),
-			instance: function(value:Dynamic, type:Dynamic):Dynamic return Std.downcast(value, type)
-		});
-		#else
-		set("Std", Std);
-		#end
 		set("StringTools", StringTools);
 		set("Date", Date);
-		#if sys
 		set("Sys", Sys);
-		#else
-		// Sys is not available in the HTML5 target.
-		set("Sys", null);
-		#end
 		
 		set("Type", Type);
 		set("script", this);
 		set("Dynamic", Dynamic);
 		set('modFolder', modFolder);
-		set('IS_HTML5', #if html5 true #else false #end);
 		
 		set('StringMap', haxe.ds.StringMap);
 		set('IntMap', haxe.ds.IntMap);
@@ -395,77 +318,12 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		set("SetEvent", funkin.game.modchart.events.SetEvent);
 		
 		// FNF-specific things
-		#if html5
-		// Paths contains many inline static helpers. Reflection cannot call those
-		// methods reliably from HScript on JavaScript, so expose a script-facing
-		// object whose function fields are concrete closures.
-		set("Paths", {
-			getPath: function(file:String, ?parentFolder:String, mode:PathsTestMode = NONE):String return Paths.getPath(file, parentFolder, mode),
-			image: function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.image(key, parentFolder, allowGPU, mode),
-			getAtlasFrames: function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getAtlasFrames(key, parentFolder, allowGPU, mode),
-			getSparrowAtlas: function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getSparrowAtlas(key, parentFolder, allowGPU, mode),
-			getPackerAtlas: function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getPackerAtlas(key, parentFolder, allowGPU, mode),
-			getMultiAtlas: function(keys:Array<String>, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getMultiAtlas(keys, parentFolder, allowGPU, mode),
-			sanitize: function(path:String):String return Paths.sanitize(path),
-			fileExists: function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL):Bool return Paths.fileExists(key, parentFolder, mode),
-			sound: function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL) return Paths.sound(key, parentFolder, mode),
-			music: function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL) return Paths.music(key, parentFolder, mode),
-			voices: function(song:String, ?postFix:String, mode:PathsTestMode = NORMAL) return Paths.voices(song, postFix, mode),
-			inst: function(song:String, ?postFix:String, mode:PathsTestMode = NORMAL) return Paths.inst(song, postFix, mode),
-			trackSwap: function(song:String, ?postFix:String, mode:PathsTestMode = NORMAL) return Paths.trackSwap(song, postFix, mode),
-			font: function(key:String, overridable:Bool = true, mode:PathsTestMode = NORMAL):String return Paths.font(key, overridable, mode),
-			video: function(key:String, mode:PathsTestMode = NORMAL):String return Paths.video(key, mode),
-			getTextFromFile: function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL):String return Paths.getTextFromFile(key, parentFolder, mode)
-		});
-		#else
 		set("Paths", Paths);
-		#end
 		set("PathsTestMode", PathsTestMode);
-		#if html5
-		// Expose browser video operations to legacy HScript without requiring a
-		// direct HScript import of the compiled Html5Video class.
-		set("Html5Video", {
-			play: function(path:String, onReady:Void->Void, onEnd:Void->Void, onError:Void->Void):Bool return funkin.backend.Html5Video.play(path, onReady, onEnd, onError),
-			skip: function():Void funkin.backend.Html5Video.skip(),
-			stop: function():Void funkin.backend.Html5Video.stop(),
-			seek: function(delta:Float):Void funkin.backend.Html5Video.seek(delta)
-		});
-		#end
-		#if html5
-		// Make the HTML5 song-asset cache available to legacy HScript without
-		// requiring an import that Iris cannot resolve on the browser target.
-		set("FunkinAssets", funkin.FunkinAssets);
-		set("resolveHtml5VideoPath", function(videoKey:String):String return funkin.FunkinAssets.resolveHtml5VideoPath(videoKey));
-		set("getHtml5DialogueCharacter", function(char:String):Null<String> return funkin.FunkinAssets.getHtml5DialogueCharacter(char));
-		set("getHtml5SongDialogue", function(songName:String):Null<String> return funkin.FunkinAssets.getHtml5SongDialogue(songName));
-		set("getHtml5SongInfo", function(songName:String):Null<String> return funkin.FunkinAssets.getHtml5SongInfo(songName));
-		#end
-		#if html5
-		// V5 legacy song scripts call this as a global helper. Expose it here
-		// rather than relying on another HScript file's local scope.
-		set("getHudV5SongDialogue", function(?song:String):Null<String> {
-			final activeSong:String = song ?? (PlayState.SONG?.song ?? '');
-			if (activeSong.length == 0) return null;
-			return funkin.FunkinAssets.getHtml5SongDialogue(Paths.sanitize(activeSong));
-		});
-		#end
 		set("MusicBeatState", funkin.backend.MusicBeatState);
 		set("Conductor", funkin.backend.Conductor);
 		set("ClientPrefs", funkin.data.ClientPrefs);
-		#if html5
-		// Lang.hasSpecial()/str() are inline static methods. Expose concrete
-		// closures to HScript on JavaScript instead of relying on reflection.
-		set("Lang", {
-			hasSpecial: function(flag:String):Bool return funkin.data.Lang.hasSpecial(flag),
-			hasFlag: function(flag:String):Bool return funkin.data.Lang.hasFlag(flag),
-			getFlag: function(flag:String):Dynamic return funkin.data.Lang.getFlag(flag),
-			getFont: function(font:String):String return funkin.data.Lang.getFont(font),
-			str: function(line:String, ?fallback:String):Null<String> return funkin.data.Lang.str(line, fallback),
-			arabicTextFix: function(text:flixel.text.FlxText):Void funkin.data.Lang.arabicTextFix(text)
-		});
-		#else
 		set("Lang", funkin.data.Lang);
-		#end
 		set("GameFlags", funkin.data.GameFlags);
 		set("CoolUtil", funkin.utils.CoolUtil);
 		set('WindowUtil', funkin.utils.WindowUtil);
@@ -473,54 +331,8 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		set("StageData", funkin.data.StageData);
 		set("PlayState", PlayState);
 		set('FunkinSound', funkin.audio.FunkinSound);
-
-		#if html5
-		// Legacy song scripts call these functions without a prefix. Bind them
-		// directly to the already-loaded dialogue script instead of using the
-		// generic HScript shared-function reflection path.
-		final callDialogue = function(name:String, args:Array<Dynamic>):Dynamic {
-			final state:Null<PlayState> = PlayState.instance;
-			if (state == null) return null;
-			final dialogueScript:Null<FunkinScript> = state.scripts.getScript('gameplay:assets/scripts/dialogue.hx');
-			if (dialogueScript == null || !dialogueScript.exists(name)) return null;
-			return dialogueScript.call(name, args)?.returnValue;
-		};
-		set('readDialogue', function():Dynamic return callDialogue('readDialogue', []));
-		set('videoCutscene', Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return callDialogue('videoCutscene', args)));
-		set('startCountdown', function():Void {
-			if (PlayState.instance != null) PlayState.instance.startCountdown();
-		});
-		#end
-
-		#if html5
-		set('snapCamToPos', function(x:Float = 0, y:Float = 0, lockPosition:Bool = false):Void {
-			if (PlayState.instance != null) PlayState.instance.snapCamToPos(x, y, lockPosition);
-		});
-		#end
-		
-		#if html5
-		// Avoid reflective method lookup for shader helpers on the JavaScript target.
-		set('setBitmapOverlay', function(shader:Dynamic, bitmap:Dynamic):Void {
-			if (shader == null || bitmap == null) return;
-			final overlayShader:funkin.game.shaders.OverlayShader = cast shader;
-			final bitmapData:openfl.display.BitmapData = cast bitmap;
-			overlayShader.setBitmapOverlay(bitmapData);
-		});
-		#end
 		
 		// custom
-		#if html5
-		set('int', function(value:Dynamic):Int return Std.int(value));
-		set('float', function(value:Dynamic):Float return Std.parseFloat(Std.string(value)));
-		set('parseInt', function(value:String):Null<Int> return Std.parseInt(value));
-		set('parseFloat', function(value:String):Float return Std.parseFloat(value));
-		// Legacy stage scripts frequently call these helpers without the Paths. prefix.
-		set('image', function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.image(key, parentFolder, allowGPU, mode));
-		set('getSparrowAtlas', function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getSparrowAtlas(key, parentFolder, allowGPU, mode));
-		set('getPackerAtlas', function(key:String, ?parentFolder:String, allowGPU:Bool = true, mode:PathsTestMode = NORMAL) return Paths.getPackerAtlas(key, parentFolder, allowGPU, mode));
-		set('sound', function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL) return Paths.sound(key, parentFolder, mode));
-		set('music', function(key:String, ?parentFolder:String, mode:PathsTestMode = NORMAL) return Paths.music(key, parentFolder, mode));
-		#end
 		set('FlxColor', funkin.scripts.ScriptClasses.ScriptedFlxColor);
 		set('Random', funkin.scripts.ScriptClasses.ScriptedFlxRandom);
 		
@@ -540,9 +352,7 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		// objects
 		set("Note", funkin.objects.note.Note);
 		set("Bar", funkin.objects.Bar);
-		#if html5
-		set("FunkinVideoSprite", funkin.video.Html5FunkinVideoSprite);
-		#elseif VIDEOS_ALLOWED
+		#if VIDEOS_ALLOWED
 		set("FunkinVideoSprite", funkin.video.FunkinVideoSprite);
 		#end
 		set("HealthIcon", HealthIcon);
@@ -560,11 +370,6 @@ class FunkinScript extends IrisEx implements IFlxDestroyable
 		
 		set("game", FlxG.state);
 		set("state", FlxG.state);
-		#if html5
-		// Calling PlayState.add directly from legacy HScript can hit the
-		// JavaScript reflection path. Use a concrete closure for state adds.
-		set("addToState", function(obj:Dynamic):Dynamic return FlxG.state.add(cast obj));
-		#end
 		
 		if ((FlxG.state is PlayState))
 		{

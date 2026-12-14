@@ -13,7 +13,7 @@ function onCreatePost()
 {
 	taskGroup = new FlxSpriteGroup(0, 200);
 	taskGroup.camera = camOther;
-	addToState(taskGroup);
+	add(taskGroup);
 	
 	text = new FlxText(0, 0, 0, 'ME');
 	text.setFormat(Paths.font("liberbold.ttf", false), 24, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -52,16 +52,8 @@ function assignValues(info:Array<String>)
 
 function getInfo(?info = 'info')
 {
-	var taskSong:Array<String> = [];
-	#if html5
-	var cachedInfo:Null<String> = FunkinAssets.getHtml5SongInfo(Paths.sanitize(songName));
-	if (cachedInfo != null && cachedInfo.trim().length > 0)
-		taskSong = cachedInfo.split("\n");
-	#else
 	var txt = Paths.getPath('songs/' + Paths.sanitize(songName) + '/' + info + '.txt', null, PathsTestMode.NORMAL);
-	taskSong = CoolUtil.coolTextFile(txt);
-	#end
-	for (i in 0...taskSong.length) taskSong[i] = taskSong[i].replace("\r", "").trim();
+	var taskSong:Array<String> = CoolUtil.coolTextFile(txt);
 	// if (ClientPrefs.inDevMode) trace(taskSong);
 	
 	return taskSong.length > 0 ? taskSong : null;
@@ -90,7 +82,7 @@ function onEvent(event, value1, value2)
 	{
 		taskGroup.visible = true;
 		
-		switchCredits(value2 != null && value2.length > 0 ? value2 : null);
+		switchCredits(value2.length > 0 ? value2 : null);
 		startTaskSong();
 	}
 }

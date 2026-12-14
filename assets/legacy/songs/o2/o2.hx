@@ -3,11 +3,10 @@ var wtf:FlxText;
 function onCreatePost()
 {
 	wtf = new flixel.text.FlxText(0, 0, 600, '');
-	wtf.setFormat(Paths.font('vcr.ttf'), 96, boyfriend.healthColour, FlxTextAlign.CENTER);
+	wtf.setFormat(Paths.font('vcr.ttf'), 96, boyfriend.healthColour, 'center');
 	wtf.camera = camHUD;
-	wtf.x = (FlxG.width - wtf.width) / 2;
-	wtf.y = (FlxG.height - wtf.height) / 2;
-	addToState(wtf);
+	wtf.screenCenter();
+	insert(0, wtf);
 	
 	camSpecialThing([700, 700], [980, 700]);
 	snapCamToPos(800, 670);
@@ -31,18 +30,14 @@ function onEvent(event, v1, v2)
 				wtf.text = Lang.str('o22');
 				
 			case 'die':
-				if (wtf != null) wtf.kill();
+				wtf.destroy();
 				camHUD.alpha = .001;
 				if (ClientPrefs.flashing) camOther.flash(0xff950000, Conductor.crotchet / 1000);
 				
 				prepareScary();
 		}
 		
-		if (wtf != null)
-		{
-			wtf.x = (FlxG.width - wtf.width) / 2;
-			wtf.y = (FlxG.height - wtf.height) / 2;
-		}
+		wtf.screenCenter();
 	}
 	else if (event == 'Change Character' && v2 == 'meangus')
 	{
