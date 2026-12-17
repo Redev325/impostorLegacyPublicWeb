@@ -68,6 +68,7 @@ var rtlMode:Bool = false;
 var rtlFullText:String = "";
 #if html5
 var html5VideoCutsceneQueued:Bool = false;
+var html5VideoCutsceneActive:Bool = false;
 #end
 
 // dialogue portraits
@@ -91,6 +92,7 @@ function onVidEnd()
 	// Browser media callbacks can arrive outside Flixel's update cycle.
 	// Defer the state transition one tick before creating dialogue sprites.
 	vidPlaying = false;
+	html5VideoCutsceneActive = false;
 	camGame.visible = true;
 	camHUD.visible = true;
 	camOther.visible = true;
@@ -164,6 +166,8 @@ public function videoCutscene(?vid:String = 'sussus-moogus', ?dAfter:Bool, ?canS
 		});
 		return;
 	}
+	if (html5VideoCutsceneActive || vidPlaying) return;
+	html5VideoCutsceneActive = true;
 	#endif
 
 	songStartCallback = () -> return Function_Stop;
