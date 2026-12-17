@@ -1,6 +1,7 @@
 import flixel.addons.text.FlxTypeText;
 
 import funkin.FunkinAssets;
+import funkin.backend.Html5Video;
 
 using StringTools;
 
@@ -38,7 +39,7 @@ public var repeatedCutscenes:Bool = false;
 public var videoCheckStory:Bool = true;
 
 public var skippableVideo:Bool = true;
-public var video:FunkinVideoSprite;
+public var video:Dynamic;
 public var skipText:FlxText; // skip video text
 var bgFade:FlxSprite;
 var box:RGBSprite;
@@ -65,6 +66,9 @@ var vidPlaying:Bool = false;
 var dialogueAfter:Bool = false;
 var rtlMode:Bool = false;
 var rtlFullText:String = "";
+#if html5
+var html5VideoCutsceneQueued:Bool = false;
+#end
 
 // dialogue portraits
 var portrait:Array<FlxSprite> = [];
@@ -146,7 +150,22 @@ function onVidEnd()
 public function videoCutscene(?vid:String = 'sussus-moogus', ?dAfter:Bool, ?canSkip:Bool, ?onEnd:Void->Void, ?onFormat:Void->Void)
 {
 	if ((videoCheckStory && !isStoryMode) || PlayState.seenCutscene) return;
-	
+
+	#if html5
+	// Song scripts can request a cutscene before onCreatePost creates skipText.
+	// Queue it for the next frame instead of failing during the video-ready callback.
+	if (skipText == null)
+	{
+		if (html5VideoCutsceneQueued) return;
+		html5VideoCutsceneQueued = true;
+		new FlxTimer().start(0, function(_) {
+			html5VideoCutsceneQueued = false;
+			videoCutscene(vid, dAfter, canSkip, onEnd, onFormat);
+		});
+		return;
+	}
+	#endif
+
 	songStartCallback = () -> return Function_Stop;
 	
 	skippableVideo = (canSkip ?? true); // fuck you hscript
@@ -157,7 +176,31 @@ public function videoCutscene(?vid:String = 'sussus-moogus', ?dAfter:Bool, ?canS
 	blackYnot = new FlxSprite().makeScaledGraphic(FlxG.width + 3, FlxG.height, FlxColor.BLACK);
 	blackYnot.camera = camOther;
 	add(blackYnot);
-	
+
+	#if html5
+	// FunkinVideoSprite is deliberately stubbed out in the HTML5 build. Use
+	// the DOM-backed video service so the cutscene really plays in browsers.
+	final rawVideoKey:String = Std.string(vid ?? 'sussus-moogus').trim();
+	final videoPath:String = Paths.sanitize(rawVideoKey).toLowerCase() == 'sussus-moogus'
+		? 'assets/videos/week1/sussus-moogus.mp4'
+		: FunkinAssets.resolveHtml5VideoPath(rawVideoKey);
+	final ready:Void->Void = function() {
+		vidPlaying = true;
+		textFade();
+		if (onFormat != null) onFormat();
+	};
+	final ended:Void->Void = function() {
+		if (onEnd != null) onEnd();
+		onVidEnd();
+	};
+	if (!Html5Video.play(videoPath, ready, ended, ended))
+	{
+		if (onEnd != null) onEnd();
+		onVidEnd();
+	}
+	return;
+	#end
+
 	video = new FunkinVideoSprite();
 	
 	video.onFormat(() -> {
@@ -678,12 +721,22 @@ function onUpdate(elapsed)
 	if (hasDialogue) dialogueUpdate(elapsed);
 	if (vidPlaying)
 	{
+		#if html5
+		if (ClientPrefs.inDevMode)
+		{
+			if (controls.UI_RIGHT_P) Html5Video.seek(5);
+			if (controls.UI_LEFT_P) Html5Video.seek(-5);
+		}
+		if ((controls.BACK || controls.ACCEPT) && skippableVideo) Html5Video.skip();
+		return;
+		#end
+
 		if (ClientPrefs.inDevMode)
 		{
 			if (controls.UI_RIGHT_P) video.time = Math.min(video.time + 5, video.length);
-			if (controls.UI_LEFT_P) video.time = Math.min(video.time - 5, 0);
+			if (controls.UI_LEFT_P) video.time = Math.max(video.time - 5, 0);
 		}
-		
+
 		if (controls.BACK && skippableVideo)
 		{
 			video.kill();
