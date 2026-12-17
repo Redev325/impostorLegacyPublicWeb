@@ -14,6 +14,17 @@ class FlashingState extends MusicBeatState
 	public static var leftState:Bool = false;
 	
 	var warnText:FlxText;
+
+	/**
+	 * Ensure the HTML5 title-screen assets are ready before constructing TitleState.
+	 * Non-HTML5 builds complete this immediately through FunkinAssets.
+	 */
+	function enterTitle():Void
+	{
+		FunkinAssets.loadHtml5Libraries(['title'], function() {
+			FlxG.switchState(TitleState.new);
+		});
+	}
 	
 	override function create()
 	{
@@ -45,7 +56,7 @@ You may change this anytime in the Options menu.
 				FlxTween.tween(warnText, {alpha: 0}, 1,
 				{
 					onComplete: function(twn:FlxTween) {
-						FlxG.switchState(TitleState.new);
+						enterTitle();
 					}
 				});
 			}
@@ -53,7 +64,7 @@ You may change this anytime in the Options menu.
 			{
 				FlxFlicker.flicker(warnText, 1, 0.1, false, true, function(flk:FlxFlicker) {
 					new FlxTimer().start(0.5, function(tmr:FlxTimer) {
-						FlxG.switchState(TitleState.new);
+						enterTitle();
 					});
 				});
 			}
