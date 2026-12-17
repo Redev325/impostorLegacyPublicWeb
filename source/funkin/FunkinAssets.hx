@@ -325,6 +325,8 @@ class FunkinAssets
 			function addLibrary(name:String):Void
 			{
 				if (name == null || name.length == 0 || libraries.contains(name)) return;
+				// These folders are already provided by the shared menu/gameplay libraries.
+				if (name == 'character_freeplay' || name == 'stage_freeplay' || name == 'stage_common') return;
 				// Deferred libraries may not be registered until loadHtml5Libraries()
 				// resolves them, so do not gate these requests on Assets.hasLibrary().
 				libraries.push(name);
@@ -387,7 +389,11 @@ class FunkinAssets
 					if (stageFile != null && stageFile.stageObjects != null)
 					{
 						for (stageObject in stageFile.stageObjects)
-							if (stageObject.asset != null) addImageLibrary(stageObject.asset, 'stages/', 'stage_');
+							if (stageObject.asset != null)
+						{
+							addImageLibrary(stageObject.asset, 'stages/', 'stage_');
+							addImageLibrary(stageObject.asset, 'images/stages/', 'stage_');
+						}
 					}
 				}
 				catch (e:Dynamic)
@@ -400,6 +406,12 @@ class FunkinAssets
 					'stages/' + stageName + '/script',
 					'stages/' + stageName
 				], 'stages/', 'stage_');
+				scanScriptCandidates([
+					'data/stages/' + stageName + '/script',
+					'data/stages/' + stageName,
+					'stages/' + stageName + '/script',
+					'stages/' + stageName
+				], 'images/stages/', 'stage_');
 			}
 
 			final characterNames:Array<String> = [
@@ -419,7 +431,9 @@ class FunkinAssets
 				if (scriptText != null)
 				{
 					addImageReferences(scriptText, 'characters/', 'character_');
+					addImageReferences(scriptText, 'images/characters/', 'character_');
 					addImageReferences(scriptText, 'stages/', 'stage_');
+					addImageReferences(scriptText, 'images/stages/', 'stage_');
 				}
 			}
 
@@ -434,6 +448,7 @@ class FunkinAssets
 						? 'characters/BOYFRIEND'
 						: Std.string(characterInfo.image);
 					addImageLibrary(imagePath, 'characters/', 'character_');
+					addImageLibrary(imagePath, 'images/characters/', 'character_');
 				}
 				catch (e:Dynamic)
 				{
