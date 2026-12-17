@@ -278,7 +278,7 @@
 			preload="true" embed="false" if="html5" />
 
 		<library name="default" preload="false" />
-		<library name="title" preload="false" />
+		<library name="title" preload="true" />
 		<library name="mainmenu" preload="true" />
 		<library name="menus" preload="true" />
 		<library name="embedded" preload="false" />
