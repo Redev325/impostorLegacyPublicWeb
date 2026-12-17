@@ -390,10 +390,13 @@ class FunkinAssets
 					if (stageFile != null && stageFile.stageObjects != null)
 					{
 						for (stageObject in stageFile.stageObjects)
-							if (stageObject.asset != null)
 						{
-							addImageLibrary(stageObject.asset, 'stages/', 'stage_');
-							addImageLibrary(stageObject.asset, 'images/stages/', 'stage_');
+							// Copy the optional field into a local so strict null safety
+							// can narrow it before passing it to addImageLibrary.
+							final assetPath:Null<String> = stageObject.asset;
+							if (assetPath == null) continue;
+							addImageLibrary(assetPath, 'stages/', 'stage_');
+							addImageLibrary(assetPath, 'images/stages/', 'stage_');
 						}
 					}
 				}
