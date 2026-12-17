@@ -19,6 +19,9 @@ import flixel.system.FlxAssets;
 
 import funkin.backend.FunkinCache;
 import funkin.backend.Difficulty;
+import funkin.data.StageData;
+import funkin.data.CharacterData.CharacterParser;
+import funkin.scripting.FunkinScript;
 import funkin.states.PlayState;
 
 /**
@@ -305,6 +308,127 @@ class FunkinAssets
 			}
 			
 			loadNext();
+		#else
+			onComplete();
+		#end
+	}
+
+	/**
+	 * Loads only the stage and character image libraries referenced by the selected
+	 * chart. The HTML5 build keeps all other stage/character atlases out of memory.
+	 */
+	public static function loadHtml5GameplayLibraries(song:Dynamic, onComplete:Void->Void):Void
+	{
+		#if html5
+			final libraries:Array<String> = [];
+
+			function addLibrary(name:String):Void
+			{
+				if (name == null || name.length == 0 || libraries.contains(name)) return;
+				if (Assets.hasLibrary(name)) libraries.push(name);
+			}
+
+			function addImageLibrary(assetPath:String, root:String, libraryPrefix:String):Void
+			{
+				if (assetPath == null || assetPath.length == 0) return;
+				for (entry in assetPath.split(','))
+				{
+					final clean:String = StringTools.trim(entry);
+					if (!clean.startsWith(root)) continue;
+					final relative:String = clean.substr(root.length);
+					final slash:Int = relative.indexOf('/');
+					final folder:String = slash < 0 ? relative : relative.substr(0, slash);
+					if (folder.length > 0) addLibrary(libraryPrefix + folder);
+				}
+			}
+
+			function addImageReferences(source:String, root:String, libraryPrefix:String):Void
+			{
+				if (source == null || source.length == 0) return;
+				var offset:Int = 0;
+				while (offset < source.length)
+				{
+					final found:Int = source.indexOf(root, offset);
+					if (found < 0) break;
+					final start:Int = found + root.length;
+					var finish:Int = start;
+					while (finish < source.length)
+					{
+						final code:Int = source.charCodeAt(finish);
+						final valid:Bool = (code >= 48 && code <= 57) || (code >= 65 && code <= 90)
+							|| (code >= 97 && code <= 122) || code == 45 || code == 95;
+						if (!valid) break;
+						finish++;
+					}
+					if (finish > start) addLibrary(libraryPrefix + source.substr(start, finish - start));
+					offset = finish > start ? finish : start;
+				}
+			}
+
+			function scanScriptCandidates(candidates:Array<String>, root:String, libraryPrefix:String):Void
+			{
+				for (candidate in candidates)
+				{
+					final scriptPath:String = FunkinScript.getPath(candidate, PathsTestMode.LOOSE);
+					if (!FunkinAssets.exists(scriptPath, TEXT)) continue;
+					try addImageReferences(FunkinAssets.getContent(scriptPath), root, libraryPrefix)
+					catch (e:Dynamic) Logger.log('Could not inspect HTML5 asset references in ' + scriptPath + ': ' + e, WARN);
+				}
+			}
+
+			final stageName:String = Std.string(Reflect.field(song, 'stage') ?? '').trim();
+			if (stageName.length > 0)
+			{
+				try
+				{
+					final stageFile:Dynamic = StageData.getStageFile(stageName);
+					if (stageFile != null && stageFile.stageObjects != null)
+					{
+						for (stageObject in stageFile.stageObjects)
+							if (stageObject.asset != null) addImageLibrary(stageObject.asset, 'stages/', 'stage_');
+					}
+				}
+				catch (e:Dynamic)
+				{
+					Logger.log('Could not inspect HTML5 stage data for ' + stageName + ': ' + e, WARN);
+				}
+				scanScriptCandidates([
+					'data/stages/' + stageName + '/script',
+					'data/stages/' + stageName,
+					'stages/' + stageName + '/script',
+					'stages/' + stageName
+				], 'stages/', 'stage_');
+			}
+
+			final characterNames:Array<String> = [
+				Std.string(Reflect.field(song, 'player1') ?? ''),
+				Std.string(Reflect.field(song, 'player2') ?? ''),
+				Std.string(Reflect.field(song, 'gfVersion') ?? '')
+			];
+			for (characterName in characterNames)
+			{
+				final cleanName:String = StringTools.trim(characterName);
+				if (cleanName.length == 0) continue;
+				try
+				{
+					final characterInfo:Dynamic = CharacterParser.fetchInfoUnsafe(cleanName);
+					final imagePath:String = characterInfo == null || characterInfo.image == null
+						? 'characters/BOYFRIEND'
+						: Std.string(characterInfo.image);
+					addImageLibrary(imagePath, 'characters/', 'character_');
+				}
+				catch (e:Dynamic)
+				{
+					Logger.log('Could not inspect HTML5 character data for ' + cleanName + ': ' + e, WARN);
+					addLibrary('character_BOYFRIEND');
+				}
+				scanScriptCandidates([
+					'data/characters/' + cleanName,
+					'characters/' + cleanName
+				], 'characters/', 'character_');
+			}
+
+			loadHtml5Libraries(libraries, onComplete);
 		#else
 			onComplete();
 		#end
@@ -769,6 +893,15 @@ class FunkinAssets
 		// Assets.getSound() will then throw the async-only error.
 		if (type == SOUND) return null;
 		
+		// Song/stage/character libraries are loaded on demand. Resolve through
+		// only those libraries which this session has explicitly loaded.
+		for (library in html5LoadedLibraries.keys())
+		{
+			if (!Assets.hasLibrary(library)) continue;
+			final id:String = library + ':' + path;
+			if (Assets.exists(id, type)) return id;
+		}
+
 		// Finally accept a genuinely default/unqualified non-sound asset.
 		return Assets.exists(path, type) ? path : null;
 	}
