@@ -58,9 +58,312 @@
 	<section unless="ASSET_REDIRECT">
 		<log info="INCLUDING ASSETS!!" />
 		<log info="INCLUDING DLC!!" if="DLC" />
-		<assets path="content/securitydlc" embed="false" if="MODS_ALLOWED DLC"/>
-		<assets path="assets/embeds" rename="assets" embed="true"/>
-		<assets path="assets/legacy" rename="assets"/>
+
+		<!-- HTML5 startup: only title-screen assets are preloaded here. -->
+		<assets path="assets/legacy/data" rename="assets/data" library="title" include="introText.txt" preload="true" />
+		<assets path="assets/legacy/lang" rename="assets/lang" library="title" include="english.json" preload="true" />
+		<assets path="assets/legacy/sounds" rename="assets/sounds" library="title"
+			include="confirmMenu.ogg" preload="true" />
+		<assets path="assets/legacy/music" rename="assets/music" library="title"
+			include="freakyMenu.ogg" preload="true" />
+		<assets path="assets/legacy/fonts" rename="assets/fonts" library="title"
+			include="vcr.ttf|vcr-srb.ttf" preload="true" />
+		<assets path="assets/legacy/images" rename="assets/images" library="title"
+			include="logoBumpin.png|logoBumpin.xml|alphabet.png|alphabet.xml" preload="true" />
+		<assets path="assets/embeds/images" rename="assets/images" library="title"
+			include="cursor.png" preload="true" />
+		<assets path="assets/legacy/images/menu/common" rename="assets/images/menu/common" library="title"
+			include="starFG.png|starBG.png" preload="true" />
+		<assets path="assets/legacy/images/menu/title" rename="assets/images/menu/title" library="title"
+			include="startText.png|startText.xml|funkin.png" preload="true" />
+
+		<!-- Main menu assets are loaded only when the title screen hands off to the menu. -->
+		<assets path="assets/legacy/images/menu/main" rename="assets/images/menu/main" library="mainmenu" preload="true" embed="false" />
+		<assets path="assets/legacy/images/icons" rename="assets/images/icons" library="mainmenu" preload="true" embed="false" />
+		<assets path="assets/legacy/images/awards" rename="assets/images/awards" library="mainmenu" preload="true" embed="false" />
+		<assets path="assets/legacy/images/menu/common/controls" rename="assets/images/menu/common/controls" library="mainmenu" preload="true" embed="false" />
+		<assets path="assets/legacy/sounds" rename="assets/sounds" library="mainmenu"
+			include="cancelMenu.ogg|scrollMenu.ogg" preload="true" embed="false" />
+		<assets path="assets/legacy/sounds" rename="assets/sounds" library="menus"
+			include="clickText.ogg|confirmMenu.ogg|cosmicubePop.ogg|equip.ogg|equipPet.ogg|getbeans.ogg|hover.ogg|kill.ogg|locked.ogg|menu/looksie.ogg|panelAppear.ogg|panelDisappear.ogg|select.ogg|shopbuy.ogg|unlockSong.ogg" preload="true" embed="false" />
+		<assets path="assets/legacy/music" rename="assets/music" library="mainmenu" include="finaleMenu.ogg" preload="true" embed="false" />
+
+		<!-- Secondary menu content is loaded on demand after the main menu. -->
+		<assets path="assets/legacy/images/menu/story" rename="assets/images/menu/story" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/images/menu/freeplay" rename="assets/images/menu/freeplay" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/images/menu/cosmicube" rename="assets/images/menu/cosmicube" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/images/menu/common" rename="assets/images/menu/common" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/images/menu/options" rename="assets/images/menu/options" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/images/characters/freeplay" rename="assets/images/characters/freeplay" library="menus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/freeplay" rename="assets/images/stages/freeplay" library="menus" preload="true" embed="false" if="html5" />
+		<!-- Currency icons are used by the secondary menu UI (AmongUIState, FreeplayCard, CosmicubeCard). Keep them in the preloaded menu library so Paths.image() can retrieve them synchronously on HTML5. -->
+		<assets path="assets/legacy/images/currency" rename="assets/images/currency" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/data/weeks" rename="assets/data/weeks" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/scripts/storyNodes" rename="assets/scripts/storyNodes" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/data/cosmicube" rename="assets/data/cosmicube" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/data/awards.json" rename="assets/data/awards.json" library="menus" preload="true" embed="false" />
+		<assets path="assets/legacy/fonts" rename="assets/fonts" library="menus" include="AmaticSC-Bold.ttf" preload="true" embed="false" />
+
+		<!-- Everything else stays outside startup and main-menu loading. -->
+		<assets path="assets/legacy/data" rename="assets/data" library="gameplay" exclude="introText.txt" preload="true" embed="false" />
+		<assets path="assets/legacy/lang" rename="assets/lang" library="gameplay" exclude="english.json" preload="true" embed="false" />
+		<assets path="assets/legacy/scripts" rename="assets/scripts" library="gameplay" preload="true" embed="false" />
+		<!-- amongRgb.frag is read synchronously by the RGB-pet legacy script during PlayState.onCreatePost. -->
+		<assets path="assets/legacy/shaders" rename="assets/shaders" library="gameplay" include="amongRgb.frag" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/shaders" rename="assets/shaders" library="gameplay" exclude="amongRgb.frag" preload="false" embed="false" />
+		<assets path="assets/embeds" rename="assets" library="embedded" preload="false" embed="false" />
+		<assets path="assets/legacy/videos" rename="assets/videos" library="embedded" if="html5" preload="false" embed="false" />
+		<assets path="content/securitydlc" rename="content/securitydlc" library="embedded" embed="false" if="DLC" />
+		<assets path="assets/legacy/images" rename="assets/images" library="gameplay" if="html5"
+			exclude="menu*|icons*|awards*|currency*|characters*|stages*|logoBumpin.png|logoBumpin.xml|cursor.png|alphabet.png|alphabet.xml" preload="true" embed="false" />
+		<assets path="assets/legacy/images/stages/common" rename="assets/images/stages/common" library="gameplay" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/bf" rename="assets/images/characters/bf" library="character_bf" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/gameover" rename="assets/images/characters/gameover" library="character_gameover" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/story" rename="assets/images/characters/story" library="character_story" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/henry" rename="assets/images/characters/henry" library="character_henry" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/gf" rename="assets/images/characters/gf" library="character_gf" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/jorsawsee" rename="assets/images/characters/jorsawsee" library="character_jorsawsee" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/misc" rename="assets/images/characters/misc" library="character_misc" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/triple" rename="assets/images/characters/triple" library="character_triple" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/tomongus" rename="assets/images/characters/tomongus" library="character_tomongus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/nene" rename="assets/images/characters/nene" library="character_nene" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/BOYFRIEND" rename="assets/images/characters/BOYFRIEND" library="character_BOYFRIEND" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/pico" rename="assets/images/characters/pico" library="character_pico" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/BOYFRIEND_DEAD" rename="assets/images/characters/BOYFRIEND_DEAD" library="character_BOYFRIEND_DEAD" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/characters/GF_assets" rename="assets/images/characters/GF_assets" library="character_GF_assets" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/mira" rename="assets/images/stages/mira" library="stage_mira" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/airship" rename="assets/images/stages/airship" library="stage_airship" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/polus" rename="assets/images/stages/polus" library="stage_polus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/jorsawsee" rename="assets/images/stages/jorsawsee" library="stage_jorsawsee" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/skeld" rename="assets/images/stages/skeld" library="stage_skeld" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/misc" rename="assets/images/stages/misc" library="stage_misc" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/void" rename="assets/images/stages/void" library="stage_void" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/images/stages/henry" rename="assets/images/stages/henry" library="stage_henry" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/sounds" rename="assets/sounds" library="gameplay"
+			exclude="confirmMenu.ogg|cancelMenu.ogg|scrollMenu.ogg|clickText.ogg|cosmicubePop.ogg|equip.ogg|equipPet.ogg|getbeans.ogg|hover.ogg|kill.ogg|locked.ogg|menu/looksie.ogg|panelAppear.ogg|panelDisappear.ogg|select.ogg|shopbuy.ogg|unlockSong.ogg" preload="true" embed="false" />
+		<assets path="assets/legacy/music" rename="assets/music" library="gameplay"
+			include="breakfast.ogg|gameOver.ogg|gameOverEnd.ogg" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/music" rename="assets/music" library="music"
+			exclude="freakyMenu.ogg|finaleMenu.ogg" preload="false" embed="false" />
+		<!-- HTML5 loads only the selected song library when gameplay starts.
+		     This keeps the initial web download much smaller and avoids making
+		     the whole game depend on one large first-load request. -->
+		<assets path="assets/legacy/songs/armed" rename="assets/songs/armed" library="song_armed" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/ashes" rename="assets/songs/ashes" library="song_ashes" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/blackout" rename="assets/songs/blackout" library="song_blackout" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/boiling-point" rename="assets/songs/boiling-point" library="song_boiling-point" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/chewmate" rename="assets/songs/chewmate" library="song_chewmate" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/chippin" rename="assets/songs/chippin" library="song_chippin" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/chipping" rename="assets/songs/chipping" library="song_chipping" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/chlorophyll" rename="assets/songs/chlorophyll" library="song_chlorophyll" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/crewicide" rename="assets/songs/crewicide" library="song_crewicide" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/d'low" rename="assets/songs/d'low" library="song_d_low" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/danger" rename="assets/songs/danger" library="song_danger" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/defeat" rename="assets/songs/defeat" library="song_defeat" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/delusion" rename="assets/songs/delusion" library="song_delusion" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/double-kill" rename="assets/songs/double-kill" library="song_double-kill" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/double-trouble" rename="assets/songs/double-trouble" library="song_double-trouble" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/drippypop" rename="assets/songs/drippypop" library="song_drippypop" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/ejected" rename="assets/songs/ejected" library="song_ejected" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/esculent" rename="assets/songs/esculent" library="song_esculent" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/finale" rename="assets/songs/finale" library="song_finale" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/greatest-plan" rename="assets/songs/greatest-plan" library="song_greatest-plan" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/heartbeat" rename="assets/songs/heartbeat" library="song_heartbeat" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/identity-crisis" rename="assets/songs/identity-crisis" library="song_identity-crisis" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/idk" rename="assets/songs/idk" library="song_idk" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/inflorescence" rename="assets/songs/inflorescence" library="song_inflorescence" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/insane-streamer" rename="assets/songs/insane-streamer" library="song_insane-streamer" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/lemon-lime" rename="assets/songs/lemon-lime" library="song_lemon-lime" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/lights-down" rename="assets/songs/lights-down" library="song_lights-down" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/magmatic" rename="assets/songs/magmatic" library="song_magmatic" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/mando" rename="assets/songs/mando" library="song_mando" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/meltdown" rename="assets/songs/meltdown" library="song_meltdown" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/monotone-attack" rename="assets/songs/monotone-attack" library="song_monotone-attack" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/neurotic" rename="assets/songs/neurotic" library="song_neurotic" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/o2" rename="assets/songs/o2" library="song_o2" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/oversight" rename="assets/songs/oversight" library="song_oversight" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/ow" rename="assets/songs/ow" library="song_ow" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/pinkwave" rename="assets/songs/pinkwave" library="song_pinkwave" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/pretender" rename="assets/songs/pretender" library="song_pretender" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/reactor" rename="assets/songs/reactor" library="song_reactor" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/reinforcements" rename="assets/songs/reinforcements" library="song_reinforcements" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/rivals" rename="assets/songs/rivals" library="song_rivals" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/roomcode" rename="assets/songs/roomcode" library="song_roomcode" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sabotage" rename="assets/songs/sabotage" library="song_sabotage" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sauces-moogus" rename="assets/songs/sauces-moogus" library="song_sauces-moogus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/stargazer" rename="assets/songs/stargazer" library="song_stargazer" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sussus-moogus" rename="assets/songs/sussus-moogus" library="song_sussus-moogus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sussus-nuzzus" rename="assets/songs/sussus-nuzzus" library="song_sussus-nuzzus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sussus-toogus" rename="assets/songs/sussus-toogus" library="song_sussus-toogus" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/sussy-bussy" rename="assets/songs/sussy-bussy" library="song_sussy-bussy" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/titular" rename="assets/songs/titular" library="song_titular" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/tomongus-tuesday" rename="assets/songs/tomongus-tuesday" library="song_tomongus-tuesday" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/top-10" rename="assets/songs/top-10" library="song_top-10" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/torture" rename="assets/songs/torture" library="song_torture" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/turbulence" rename="assets/songs/turbulence" library="song_turbulence" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/victory" rename="assets/songs/victory" library="song_victory" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/voting-time" rename="assets/songs/voting-time" library="song_voting-time" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/songs/who" rename="assets/songs/who" library="song_who" preload="true" embed="false" if="html5" />
+
+
+		<!-- Desktop/non-HTML5 builds keep the original per-song libraries. -->
+		<assets path="assets/legacy/songs/armed" rename="assets/songs/armed" library="song_armed" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/ashes" rename="assets/songs/ashes" library="song_ashes" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/blackout" rename="assets/songs/blackout" library="song_blackout" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/boiling-point" rename="assets/songs/boiling-point" library="song_boiling-point" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/chewmate" rename="assets/songs/chewmate" library="song_chewmate" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/chippin" rename="assets/songs/chippin" library="song_chippin" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/chipping" rename="assets/songs/chipping" library="song_chipping" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/chlorophyll" rename="assets/songs/chlorophyll" library="song_chlorophyll" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/crewicide" rename="assets/songs/crewicide" library="song_crewicide" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/d'low" rename="assets/songs/d'low" library="song_d_low" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/danger" rename="assets/songs/danger" library="song_danger" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/defeat" rename="assets/songs/defeat" library="song_defeat" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/delusion" rename="assets/songs/delusion" library="song_delusion" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/double-kill" rename="assets/songs/double-kill" library="song_double-kill" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/double-trouble" rename="assets/songs/double-trouble" library="song_double-trouble" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/drippypop" rename="assets/songs/drippypop" library="song_drippypop" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/ejected" rename="assets/songs/ejected" library="song_ejected" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/esculent" rename="assets/songs/esculent" library="song_esculent" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/finale" rename="assets/songs/finale" library="song_finale" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/greatest-plan" rename="assets/songs/greatest-plan" library="song_greatest-plan" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/heartbeat" rename="assets/songs/heartbeat" library="song_heartbeat" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/identity-crisis" rename="assets/songs/identity-crisis" library="song_identity-crisis" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/idk" rename="assets/songs/idk" library="song_idk" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/inflorescence" rename="assets/songs/inflorescence" library="song_inflorescence" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/insane-streamer" rename="assets/songs/insane-streamer" library="song_insane-streamer" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/lemon-lime" rename="assets/songs/lemon-lime" library="song_lemon-lime" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/lights-down" rename="assets/songs/lights-down" library="song_lights-down" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/magmatic" rename="assets/songs/magmatic" library="song_magmatic" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/mando" rename="assets/songs/mando" library="song_mando" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/meltdown" rename="assets/songs/meltdown" library="song_meltdown" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/monotone-attack" rename="assets/songs/monotone-attack" library="song_monotone-attack" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/neurotic" rename="assets/songs/neurotic" library="song_neurotic" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/o2" rename="assets/songs/o2" library="song_o2" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/oversight" rename="assets/songs/oversight" library="song_oversight" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/ow" rename="assets/songs/ow" library="song_ow" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/pinkwave" rename="assets/songs/pinkwave" library="song_pinkwave" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/pretender" rename="assets/songs/pretender" library="song_pretender" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/reactor" rename="assets/songs/reactor" library="song_reactor" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/reinforcements" rename="assets/songs/reinforcements" library="song_reinforcements" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/rivals" rename="assets/songs/rivals" library="song_rivals" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/roomcode" rename="assets/songs/roomcode" library="song_roomcode" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sabotage" rename="assets/songs/sabotage" library="song_sabotage" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sauces-moogus" rename="assets/songs/sauces-moogus" library="song_sauces-moogus" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/stargazer" rename="assets/songs/stargazer" library="song_stargazer" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sussus-moogus" rename="assets/songs/sussus-moogus" library="song_sussus-moogus" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sussus-nuzzus" rename="assets/songs/sussus-nuzzus" library="song_sussus-nuzzus" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sussus-toogus" rename="assets/songs/sussus-toogus" library="song_sussus-toogus" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/sussy-bussy" rename="assets/songs/sussy-bussy" library="song_sussy-bussy" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/titular" rename="assets/songs/titular" library="song_titular" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/tomongus-tuesday" rename="assets/songs/tomongus-tuesday" library="song_tomongus-tuesday" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/top-10" rename="assets/songs/top-10" library="song_top-10" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/torture" rename="assets/songs/torture" library="song_torture" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/turbulence" rename="assets/songs/turbulence" library="song_turbulence" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/victory" rename="assets/songs/victory" library="song_victory" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/voting-time" rename="assets/songs/voting-time" library="song_voting-time" preload="true" embed="false" unless="html5" />
+		<assets path="assets/legacy/songs/who" rename="assets/songs/who" library="song_who" preload="true" embed="false" unless="html5" />
+		<!-- These two fonts are used by global gameplay scripts during PlayState setup.
+			They must be synchronously available on HTML5 because tasksong/dialogue
+			create FlxText during onCreatePost. Keep the rest of the font library deferred. -->
+		<assets path="assets/legacy/fonts" rename="assets/fonts" library="gameplay"
+			include="liber.ttf|liberbold.ttf" preload="true" embed="false" if="html5" />
+		<assets path="assets/legacy/fonts" rename="assets/fonts" library="fonts"
+			exclude="vcr.ttf|vcr-srb.ttf" preload="false" embed="false" />
+		<!-- HTML5 dialogue text is tiny but must be synchronously available when a
+			cutscene finishes. Keep dialogue files in their own preloaded library so
+			readDialogue() never depends on a second network request at that moment. -->
+		<assets path="assets/legacy/songs" rename="assets/songs" library="dialogue"
+			include="ashes/dialogue.txt|d'low/dialogue.txt|delusion/dialogue.txt|heartbeat/dialogue.txt|lights-down/dialogue.txt|magmatic/dialogue.txt|mando/dialogue.txt|meltdown/dialogue.txt|oversight/dialogue.txt|pinkwave/dialogue.txt|sabotage/dialogue.txt|sussus-moogus/dialogue.txt|sussus-toogus/dialogue.txt"
+			preload="true" embed="false" if="html5" />
+
+		<library name="default" preload="false" />
+		<library name="title" preload="false" />
+		<library name="mainmenu" preload="true" />
+		<library name="menus" preload="true" />
+		<library name="embedded" preload="false" />
+		<library name="gameplay" preload="true" />
+		<library name="dialogue" preload="true" />
+		<library name="music" preload="false" />
+		<library name="song_armed" preload="false" />
+		<library name="song_ashes" preload="false" />
+		<library name="song_blackout" preload="false" />
+		<library name="song_boiling-point" preload="false" />
+		<library name="song_chewmate" preload="false" />
+		<library name="song_chippin" preload="false" />
+		<library name="song_chipping" preload="false" />
+		<library name="song_chlorophyll" preload="false" />
+		<library name="song_crewicide" preload="false" />
+		<library name="song_d_low" preload="false" />
+		<library name="song_danger" preload="false" />
+		<library name="song_defeat" preload="false" />
+		<library name="song_delusion" preload="false" />
+		<library name="song_double-kill" preload="false" />
+		<library name="song_double-trouble" preload="false" />
+		<library name="song_drippypop" preload="false" />
+		<library name="song_ejected" preload="false" />
+		<library name="song_esculent" preload="false" />
+		<library name="song_finale" preload="false" />
+		<library name="song_greatest-plan" preload="false" />
+		<library name="song_heartbeat" preload="false" />
+		<library name="song_identity-crisis" preload="false" />
+		<library name="song_idk" preload="false" />
+		<library name="song_inflorescence" preload="false" />
+		<library name="song_insane-streamer" preload="false" />
+		<library name="song_lemon-lime" preload="false" />
+		<library name="song_lights-down" preload="false" />
+		<library name="song_magmatic" preload="false" />
+		<library name="song_mando" preload="false" />
+		<library name="song_meltdown" preload="false" />
+		<library name="song_monotone-attack" preload="false" />
+		<library name="song_neurotic" preload="false" />
+		<library name="song_o2" preload="false" />
+		<library name="song_oversight" preload="false" />
+		<library name="song_ow" preload="false" />
+		<library name="song_pinkwave" preload="false" />
+		<library name="song_pretender" preload="false" />
+		<library name="song_reactor" preload="false" />
+		<library name="song_reinforcements" preload="false" />
+		<library name="song_rivals" preload="false" />
+		<library name="song_roomcode" preload="false" />
+		<library name="song_sabotage" preload="false" />
+		<library name="song_sauces-moogus" preload="false" />
+		<library name="song_stargazer" preload="false" />
+		<library name="song_sussus-moogus" preload="false" />
+		<library name="song_sussus-nuzzus" preload="false" />
+		<library name="song_sussus-toogus" preload="false" />
+		<library name="song_sussy-bussy" preload="false" />
+		<library name="song_titular" preload="false" />
+		<library name="song_tomongus-tuesday" preload="false" />
+		<library name="song_top-10" preload="false" />
+		<library name="song_torture" preload="false" />
+		<library name="song_turbulence" preload="false" />
+		<library name="song_victory" preload="false" />
+		<library name="song_voting-time" preload="false" />
+		<library name="song_who" preload="false" />
+		<library name="character_bf" preload="false" />
+		<library name="character_gameover" preload="false" />
+		<library name="character_story" preload="false" />
+		<library name="character_henry" preload="false" />
+		<library name="character_gf" preload="false" />
+		<library name="character_jorsawsee" preload="false" />
+		<library name="character_misc" preload="false" />
+		<library name="character_triple" preload="false" />
+		<library name="character_tomongus" preload="false" />
+		<library name="character_nene" preload="false" />
+		<library name="character_BOYFRIEND" preload="false" />
+		<library name="character_pico" preload="false" />
+		<library name="character_BOYFRIEND_DEAD" preload="false" />
+		<library name="character_GF_assets" preload="false" />
+		<library name="stage_mira" preload="false" />
+		<library name="stage_airship" preload="false" />
+		<library name="stage_polus" preload="false" />
+		<library name="stage_jorsawsee" preload="false" />
+		<library name="stage_skeld" preload="false" />
+		<library name="stage_misc" preload="false" />
+		<library name="stage_void" preload="false" />
+		<library name="stage_henry" preload="false" />
+		<library name="fonts" preload="false" />
 	</section>
 
 	<!--OpenAL config-->	<!-- appreciate you cyn0x8 and smokey for finding this -->
@@ -109,7 +412,9 @@
 	<haxeflag name="--macro" value="include('funkin')" />
 	<haxeflag name="--macro" value="include('flixel', true, ['flixel.addons.nape.*','flixel.addons.editors.*','flixel.addons.tile.FlxRayCastTilemap','flixel.system.macros'])" />
 
-	<haxeflag name="-dce no" />
+	<!-- Reduce HTML5 JavaScript size and startup parsing work. Keep native builds unchanged. -->
+	<haxeflag name="-dce full" if="html5" />
+	<haxeflag name="-dce no" unless="html5" />
 
 	<!-- ______________________________ Haxedefines _____________________________ -->
 
