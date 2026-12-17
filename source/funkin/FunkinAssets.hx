@@ -19,6 +19,7 @@ import flixel.system.FlxAssets;
 
 import funkin.backend.FunkinCache;
 import funkin.backend.Difficulty;
+import funkin.Paths.PathsTestMode;
 import funkin.data.StageData;
 import funkin.data.CharacterData.CharacterParser;
 import funkin.scripts.FunkinScript;
