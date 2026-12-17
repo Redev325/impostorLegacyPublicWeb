@@ -24,6 +24,7 @@ import flixel.util.helpers.FlxBounds;
 import flixel.group.FlxContainer.FlxTypedContainer;
 import flixel.util.FlxStringUtil;
 
+import funkin.FunkinAssets;
 import funkin.input.InputSystem;
 import funkin.input.InputEvent;
 import funkin.objects.Character;
@@ -835,8 +836,20 @@ class PlayState extends MusicBeatState
 		playFields.cameras = [camHUD];
 		botplayTxt.cameras = [camHUD];
 		
+		#if html5
+		// Song scripts are fetched on demand by loadHtml5SongAssets(). Register
+		// those cached sources directly instead of scanning every packaged song.
+		final html5SongName:String = Paths.sanitize(SONG.song);
+		final html5SongFolder:String = html5SongName == 'dlow' ? "d'low" : html5SongName;
+		for (scriptFile in FunkinAssets.getHtml5SongScripts(SONG.song))
+		{
+			final scriptPath:String = 'assets/songs/' + html5SongFolder + '/' + scriptFile;
+			initFunkinScript(scriptPath, scriptPath);
+		}
+		#else
 		addSongScripts('songs/${Paths.sanitize(SONG.song)}/');
 		addSongScripts('songs/${Paths.sanitize(SONG.song)}/scripts/');
+		#end
 		
 		scripts.call('preNoteGeneration', []);
 		
