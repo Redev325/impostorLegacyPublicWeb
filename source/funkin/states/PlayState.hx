@@ -2971,17 +2971,55 @@ class PlayState extends MusicBeatState
 					
 					trace('LOADING: ' + Paths.sanitize(storyMeta.playlist[0]) + difficulty);
 					
-					PlayState.SONG = Chart.fromSong(songLowercase, PlayState.storyMeta.difficulty);
-					
-					popUpEndCallback = function() {
+					var nextSongAssetsReady:Bool = false;
+					var nextSongSwitchRequested:Bool = false;
+
+					function switchToNextStorySong():Void
+					{
+						if (!nextSongAssetsReady)
+						{
+							nextSongSwitchRequested = true;
+							return;
+						}
+
 						if (!ScriptConstants.stopping(scripts.call('postEndSong')))
 						{
 							CoolUtil.cancelMusicFadeTween();
 							FlxG.sound.music.stop();
-							
 							FlxG.switchState(PlayState.new);
 						}
 					}
+
+					popUpEndCallback = switchToNextStorySong;
+
+					function prepareNextStorySong():Void
+					{
+						try
+						{
+							PlayState.SONG = Chart.fromSong(songLowercase, PlayState.storyMeta.difficulty);
+							FunkinAssets.loadHtml5GameplayLibraries(PlayState.SONG, function() {
+								nextSongAssetsReady = true;
+								if (nextSongSwitchRequested) switchToNextStorySong();
+							});
+						}
+						catch (nextSongError:Dynamic)
+						{
+							Logger.log('Failed to prepare next Story Mode song ' + songLowercase + '\\nException: ' + nextSongError, ERROR);
+							FlxG.switchState(StoryMenuState.new);
+						}
+					}
+
+					#if html5
+					// A Story Mode playlist may include songs with very different stages
+					// and character atlases. Load only the next track before switching.
+					FunkinAssets.loadHtml5SongAssets(songLowercase, prepareNextStorySong, function() {
+						Logger.log('Failed to load next Story Mode song assets: ' + songLowercase, ERROR);
+						FlxG.switchState(StoryMenuState.new);
+					});
+					#else
+					prepareNextStorySong();
+					nextSongAssetsReady = true;
+					#end
 				}
 			}
 			else
