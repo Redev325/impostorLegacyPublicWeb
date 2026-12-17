@@ -412,7 +412,9 @@
 	<haxeflag name="--macro" value="include('funkin')" />
 	<haxeflag name="--macro" value="include('flixel', true, ['flixel.addons.nape.*','flixel.addons.editors.*','flixel.addons.tile.FlxRayCastTilemap','flixel.system.macros'])" />
 
-	<haxeflag name="-dce no" />
+	<!-- Reduce HTML5 JavaScript size and startup parsing work. Keep native builds unchanged. -->
+	<haxeflag name="-dce full" if="html5" />
+	<haxeflag name="-dce no" unless="html5" />
 
 	<!-- ______________________________ Haxedefines _____________________________ -->
 
