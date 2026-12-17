@@ -405,6 +405,22 @@ class FunkinAssets
 				Std.string(Reflect.field(song, 'player2') ?? ''),
 				Std.string(Reflect.field(song, 'gfVersion') ?? '')
 			];
+			// Song scripts can switch to alternate characters or reference extra
+			// stage atlases. Inspect their cached text so those assets are included
+			// before the first frame without loading unrelated song libraries.
+			final requestedSong:String = Paths.sanitize(Std.string(Reflect.field(song, 'song') ?? ''));
+			final requestedFolder:String = requestedSong == 'dlow' ? "d'low" : requestedSong;
+			for (scriptFile in getHtml5SongScripts(requestedSong))
+			{
+				final scriptPath:String = 'assets/songs/' + requestedFolder + '/' + scriptFile;
+				final scriptText:Null<String> = getHtml5SongScript(scriptPath);
+				if (scriptText != null)
+				{
+					addImageReferences(scriptText, 'characters/', 'character_');
+					addImageReferences(scriptText, 'stages/', 'stage_');
+				}
+			}
+
 			for (characterName in characterNames)
 			{
 				final cleanName:String = StringTools.trim(characterName);
