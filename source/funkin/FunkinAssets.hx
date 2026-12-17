@@ -21,7 +21,7 @@ import funkin.backend.FunkinCache;
 import funkin.backend.Difficulty;
 import funkin.data.StageData;
 import funkin.data.CharacterData.CharacterParser;
-import funkin.scripting.FunkinScript;
+import funkin.scripts.FunkinScript;
 import funkin.states.PlayState;
 
 /**
@@ -334,7 +334,7 @@ class FunkinAssets
 				for (entry in assetPath.split(','))
 				{
 					final clean:String = StringTools.trim(entry);
-					if (!clean.startsWith(root)) continue;
+					if (!StringTools.startsWith(clean, root)) continue;
 					final relative:String = clean.substr(root.length);
 					final slash:Int = relative.indexOf('/');
 					final folder:String = slash < 0 ? relative : relative.substr(0, slash);
@@ -354,7 +354,7 @@ class FunkinAssets
 					var finish:Int = start;
 					while (finish < source.length)
 					{
-						final code:Int = source.charCodeAt(finish);
+						final code:Int = source.charCodeAt(finish) ?? 0;
 						final valid:Bool = (code >= 48 && code <= 57) || (code >= 65 && code <= 90)
 							|| (code >= 97 && code <= 122) || code == 45 || code == 95;
 						if (!valid) break;
