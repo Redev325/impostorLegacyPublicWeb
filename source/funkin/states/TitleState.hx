@@ -86,6 +86,14 @@ class TitleState extends MusicBeatState
 		
 		super.create();
 		
+		#if html5
+		// If browser audio never starts, beatHit() cannot advance the intro.
+		// Reveal the title screen as a fallback rather than leaving HTML5 black.
+		new FlxTimer().start(2.0, function(_) {
+			if (!skippedIntro && sickBeats == 0) skipIntro();
+		});
+		#end
+		
 		#if ASSET_REDIRECT
 		if (Paths.fileExists('images/cursor.png'))
 			FlxG.mouse.load(openfl.display.BitmapData.fromFile(Paths.getPath('images/cursor.png')));
