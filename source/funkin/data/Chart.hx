@@ -3,6 +3,7 @@ package funkin.data;
 import funkin.backend.Difficulty;
 import funkin.data.Song;
 import funkin.data.StageData;
+import funkin.states.PlayState;
 
 import haxe.Json;
 
@@ -45,7 +46,19 @@ class Chart
 	public static function fromSong(songName:String, difficulty:Int = -1):Song
 	{
 		songName = Paths.sanitize(songName);
-		
+
+		#if html5
+		// The selected chart is fetched before PlayState is created. Reuse its
+		// cached text here instead of performing another synchronous asset lookup.
+		final effectiveDifficulty:Int = difficulty == -1 ? PlayState.storyMeta.difficulty : difficulty;
+		final cachedChart:Null<String> = FunkinAssets.getHtml5SongChart(songName, effectiveDifficulty);
+		if (cachedChart != null && cachedChart.trim().length > 0)
+		{
+			final parsedChart:Dynamic = FunkinAssets.parseJson(cachedChart);
+			if (parsedChart != null) return fromData(parsedChart);
+		}
+		#end
+
 		final path = Paths.json('$songName/data/${Difficulty.getDifficultyFilePath(difficulty)}');
 		
 		if (!FunkinAssets.exists(path))
