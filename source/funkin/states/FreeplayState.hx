@@ -1,5 +1,7 @@
 package funkin.states;
 
+import funkin.FunkinAssets;
+
 import funkin.input.TurboControl;
 
 import flixel.group.FlxGroup;
@@ -811,17 +813,38 @@ class FreeplayState extends AmongUIState
 	
 	public static function loadSong(song:String, silent:Bool = false):Void
 	{
-		// PlayState.storyMeta.difficulty = 1; // This would be 2 but I just made them all normal difficulty because -hard was annoying lol
-		
-		final ret = PlayState.prepareForSong(song);
-		
-		if (ret != null) return trace('THIS CHART IS INVALID! FUCK!');
-		
-		final switchToCharter:Bool = (FlxG.keys.pressed.SHIFT && ClientPrefs.inDevMode);
-		
-		if (switchToCharter) ChartEditorState._song = PlayState.SONG;
-		
-		FlxG.switchState(switchToCharter ? ChartEditorState.new : PlayState.new);
+		function startSong():Void
+		{
+			// PlayState.storyMeta.difficulty = 1; // This would be 2 but I just made them all normal difficulty because -hard was annoying lol
+			final ret = PlayState.prepareForSong(song);
+
+			if (ret != null)
+			{
+				trace('THIS CHART IS INVALID! ' + ret);
+				return;
+			}
+
+			final switchToCharter:Bool = (FlxG.keys.pressed.SHIFT && ClientPrefs.inDevMode);
+			if (switchToCharter) ChartEditorState._song = PlayState.SONG;
+
+			final openSelectedState:Void->Void = function() {
+				FlxG.switchState(switchToCharter ? ChartEditorState.new : PlayState.new);
+			};
+
+			#if html5
+			FunkinAssets.loadHtml5GameplayLibraries(PlayState.SONG, openSelectedState);
+			#else
+			openSelectedState();
+			#end
+		}
+
+		#if html5
+		// The chart, events, dialogue and song scripts are fetched only after the
+		// player selects a track. The song's audio continues to use browser streaming.
+		FunkinAssets.loadHtml5SongAssets(song, startSong);
+		#else
+		startSong();
+		#end
 	}
 	
 	override function destroy()
