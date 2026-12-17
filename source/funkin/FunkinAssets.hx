@@ -386,7 +386,7 @@ class FunkinAssets
 			{
 				try
 				{
-					final stageFile:Dynamic = StageData.getStageFile(stageName);
+					final stageFile = StageData.getStageFile(stageName);
 					if (stageFile != null && stageFile.stageObjects != null)
 					{
 						for (stageObject in stageFile.stageObjects)
