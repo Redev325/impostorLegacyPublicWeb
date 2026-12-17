@@ -1,5 +1,7 @@
 package funkin.states;
 
+import funkin.FunkinAssets;
+
 import funkin.data.*;
 import funkin.data.Song;
 import funkin.data.NodeData;
@@ -255,19 +257,41 @@ class StoryMenuState extends AmongUIState
 	
 	public static function loadWeek(week:WeekData):Void
 	{
-		if (week == null) return;
-		
-		var playlist:Array<String> = [for (song in week.songs) song[0]];
-		
+		if (week == null || week.songs == null || week.songs.length == 0) return;
+
+		final playlist:Array<String> = [for (song in week.songs) song[0]];
+		if (playlist.length == 0 || playlist[0] == null || StringTools.trim(playlist[0]).length == 0) return;
+
 		PlayState.storyMeta.curWeek = WeekData.weeksList.indexOf(week.fileName);
 		PlayState.storyMeta.currency = week.currency;
 		PlayState.storyMeta.playlist = playlist;
 		PlayState.storyMeta.misses = 0;
 		PlayState.storyMeta.score = 0;
-		
-		PlayState.SONG = Chart.fromSong(PlayState.storyMeta.playlist[0], PlayState.storyMeta.difficulty);
-		
-		FlxG.switchState(PlayState.new);
+		PlayState.isStoryMode = true;
+		PlayState.chartingMode = false;
+		PlayState.seenCutscene = false;
+		WeekData.setDirectoryFromWeek(week);
+
+		function startWeek():Void
+		{
+			try
+			{
+				PlayState.SONG = Chart.fromSong(playlist[0], PlayState.storyMeta.difficulty);
+				FunkinAssets.loadHtml5GameplayLibraries(PlayState.SONG, function() {
+					FlxG.switchState(PlayState.new);
+				});
+			}
+			catch (e:Dynamic)
+			{
+				Logger.log('Failed to start Story Mode week ' + week.fileName + '\\nException: ' + e, ERROR);
+			}
+		}
+
+		#if html5
+		FunkinAssets.loadHtml5SongAssets(playlist[0], startWeek);
+		#else
+		startWeek();
+		#end
 	}
 	
 	var wasPressingCruiser:Bool = false;
