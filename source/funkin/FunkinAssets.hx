@@ -325,7 +325,9 @@ class FunkinAssets
 			function addLibrary(name:String):Void
 			{
 				if (name == null || name.length == 0 || libraries.contains(name)) return;
-				if (Assets.hasLibrary(name)) libraries.push(name);
+				// Deferred libraries may not be registered until loadHtml5Libraries()
+				// resolves them, so do not gate these requests on Assets.hasLibrary().
+				libraries.push(name);
 			}
 
 			function addImageLibrary(assetPath:String, root:String, libraryPrefix:String):Void
