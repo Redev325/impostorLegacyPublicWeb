@@ -81,8 +81,46 @@ function onCreatePost()
 
 function onVidEnd()
 {
-	hideCaption();
-	
+	try hideCaption() catch (captionError:Dynamic) trace('Dialogue cutscene caption cleanup skipped: ' + captionError);
+
+	#if html5
+	// Browser media callbacks can arrive outside Flixel's update cycle.
+	// Defer the state transition one tick before creating dialogue sprites.
+	vidPlaying = false;
+	camGame.visible = true;
+	camHUD.visible = true;
+	camOther.visible = true;
+	if (skipText != null) skipText.visible = false;
+
+	final handoff:Void->Void = function() {
+		try
+		{
+			if (dialogueAfter && (PlayState.isStoryMode || !videoCheckStory))
+				readDialogue(true);
+			else
+				startCountdown();
+		}
+		catch (handoffError:Dynamic)
+		{
+			trace('HTML5 post-cutscene dialogue handoff failed: ' + handoffError);
+			try
+			{
+				inCutscene = false;
+				if (PlayState.instance != null)
+					PlayState.instance.songStartCallback = PlayState.instance.startCountdown;
+				startCountdown();
+			}
+			catch (countdownError:Dynamic)
+			{
+				trace('HTML5 post-cutscene countdown recovery failed: ' + countdownError);
+			}
+		}
+	};
+	new FlxTimer().start(0, function(_) handoff());
+	if (blackYnot != null) FlxTween.tween(blackYnot, {alpha: 0}, 0.5, {onComplete: function() blackYnot.kill()});
+	return;
+	#end
+
 	video.destroy();
 	vidPlaying = false;
 	camGame.visible = true;
@@ -90,13 +128,13 @@ function onVidEnd()
 	// ^ for windowed fullscreen
 	if (dialogueAfter && (PlayState.isStoryMode || !videoCheckStory))
 	{
-		readDialogue();
+		readDialogue(true);
 	}
 	else
 	{
 		startCountdown();
 	}
-	
+
 	if (blackYnot != null) FlxTween.tween(blackYnot, {alpha: 0}, 0.5, {onComplete: function() blackYnot.kill()});
 }
 
@@ -181,8 +219,15 @@ function speakerAnims(char:String = 'bf')
 	}
 	else
 	{
+		#if html5
+		var rawDialogueCharacter:Null<String> = FunkinAssets.getHtml5DialogueCharacter(char);
+		if (rawDialogueCharacter == null) return portrait[curSide];
+		dialogueChar = FunkinAssets.parseJson5(rawDialogueCharacter);
+		#else
 		var path:String = Paths.getPath('data/dialogue/' + char + '.json', null, PathsTestMode.NORMAL);
 		dialogueChar = FunkinAssets.parseJson5(FunkinAssets.getContent(path));
+		#end
+		if (dialogueChar == null) return portrait[curSide];
 		charMap[char] = dialogueChar;
 		loadUp = true;
 	}
@@ -321,13 +366,63 @@ function v4SpeakerShit()
 /** 
  * Run this function to read the songs/SONG_NAME/dialogue.txt file
 **/
-public function readDialogue()
+public function readDialogue(?fromCutscene:Bool = false)
 {
+	#if html5
+	var activeSong:String = PlayState.SONG?.song ?? songName;
+	var safeSong:String = Paths.sanitize(activeSong);
+	// The video has already run. Do not let a stale Story Mode flag suppress
+	// the dialogue belonging to that just-finished cutscene.
+	if (fromCutscene && PlayState.isStoryMode && safeSong.toLowerCase() == 'sussus-moogus')
+		PlayState.seenCutscene = false;
+	if ((videoCheckStory && !isStoryMode) || (PlayState.seenCutscene && !fromCutscene)) return;
+
+	var cachedDialogue:Null<String> = FunkinAssets.getHtml5SongDialogue(safeSong);
+	dialogueList = cachedDialogue == null ? [] : [
+		for (line in cachedDialogue.split("\n"))
+			if (line.trim().length > 0) line.trim()
+	];
+	// Keep the first Story Mode conversation available even if a stale browser
+	// asset cache does not contain its tiny dialogue.txt file.
+	if (dialogueList.length == 0 && safeSong.toLowerCase() == 'sussus-moogus')
+	{
+		dialogueList = [
+			':red:sad:dialogue_moogus0',
+			':bf:neutral:dialogue_moogus1',
+			':gf:suspect:dialogue_moogus2',
+			':gf:suspect:dialogue_moogus3',
+			':gf:q:dialogue_moogus4',
+			':bf:neutral:dialogue_moogus5',
+			':bf:q:dialogue_moogus6',
+			':red:sad:dialogue_moogus7',
+			':gf:happy:dialogue_moogus8',
+			':gf:mad:dialogue_moogus9',
+			':red:neutral:dialogue_moogus10',
+			':bf:happy:dialogue_moogus11',
+			':red:happy:dialogue_moogus12',
+			':red:happy:dialogue_moogus13',
+			':bf:neutral:dialogue_moogus14'
+		];
+	}
+	#else
 	if ((videoCheckStory && !isStoryMode) || PlayState.seenCutscene) return;
 	var txt = Paths.getPath('songs/' + Paths.sanitize(songName) + '/dialogue.txt', null, PathsTestMode.NORMAL);
 	dialogueList = CoolUtil.coolTextFile(txt);
-	if (dialogueList.length == 0) return;
-	
+	#end
+
+	if (dialogueList.length == 0)
+	{
+		// A cutscene with no dialogue file must not leave songStartCallback
+		// blocked forever.
+		if (fromCutscene)
+		{
+			inCutscene = false;
+			PlayState.instance.songStartCallback = PlayState.instance.startCountdown;
+			startCountdown();
+		}
+		return;
+	}
+
 	inCutscene = true;
 	
 	songStartCallback = () -> {
@@ -347,9 +442,24 @@ public function readDialogue()
 	// trace('Loading dialogue at ' + txt);
 	if (hasDialogueAudio)
 	{
+		#if html5
+		// Dialogue audio is optional on the web. A missing music request must
+		// never abort creation of the dialogue UI.
+		try
+		{
+			final dialogueMusicPath:String = 'assets/music/dialogue/' + safeSong + '.ogg';
+			final dialogueMusic:Dynamic = FunkinAssets.getSoundUnsafe(dialogueMusicPath);
+			if (dialogueMusic != null) funkin.audio.FunkinSound.playMusic(dialogueMusic, 0.8);
+		}
+		catch (dialogueMusicError:Dynamic)
+		{
+			trace('HTML5 dialogue music unavailable; continuing without it: ' + dialogueMusicError);
+		}
+		#else
 		FlxG.sound.playMusic(Paths.music('dialogue/' + Paths.sanitize(songName)));
 		FlxG.sound.music.volume = 0;
 		FlxG.sound.music.fadeIn(1, 0, 0.8);
+		#end
 	}
 	
 	bgFade = new FlxSprite(-200, -200).makeScaledGraphic(Std.int(FlxG.width * 1.3), Std.int(FlxG.height * 1.3), 0xFFFFFFFF);
