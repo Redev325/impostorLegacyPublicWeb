@@ -180,17 +180,24 @@ class TitleState extends MusicBeatState
 			starFG.x = FlxMath.lerp(starFG.x, starFG.x - 1, elapsed * 9);
 		}
 		
-		if (!isHardcodedState())
-		{
-			super.update(elapsed);
-			return;
-		}
-		
+		// Title navigation must remain active even when a title script replaces
+		// the hardcoded intro. Previously the early return below this point
+		// prevented Enter/Accept from ever reaching the main-menu transition.
 		final pressedEnter:Bool = FlxG.gamepads.lastActive?.justPressed.START || FlxG.keys.justPressed.ENTER || controls.ACCEPT || FlxG.mouse.justPressed;
 		
-		if (!transitioning && skippedIntro)
+		if (!transitioning && pressedEnter)
 		{
-			if (pressedEnter && scriptGroup.call('onEnter', []) != ScriptConstants.STOP_FUNC)
+			if (!skippedIntro)
+			{
+				#if html5
+				// HTML5 scripts/audio can intercept the normal skip callback. Keep
+				// the title screen navigable even if that callback is blocked.
+				forceHtml5TitleScreen();
+				#else
+				skipIntro();
+				#end
+			}
+			else if (scriptGroup.call('onEnter', []) != ScriptConstants.STOP_FUNC)
 			{
 				FlxG.camera.flash(ClientPrefs.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
 				transitioning = true;
@@ -209,11 +216,6 @@ class TitleState extends MusicBeatState
 					closedState = true;
 				});
 			}
-		}
-		
-		if (pressedEnter && !skippedIntro)
-		{
-			skipIntro();
 		}
 		
 		super.update(elapsed);
