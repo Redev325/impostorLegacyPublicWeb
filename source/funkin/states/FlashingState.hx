@@ -21,9 +21,10 @@ class FlashingState extends MusicBeatState
 	 */
 	function enterTitle():Void
 	{
-		FunkinAssets.loadHtml5Libraries(['title'], function() {
-			FlxG.switchState(TitleState.new);
-		});
+		// The title library is registered with the HTML5 startup preloader.
+		// Do not request it a second time here; switch directly using the
+		// already-preloaded title assets.
+		FlxG.switchState(TitleState.new);
 	}
 	
 	override function create()
