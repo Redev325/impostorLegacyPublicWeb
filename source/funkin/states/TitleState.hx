@@ -377,8 +377,11 @@ class TitleState extends MusicBeatState
 				logo = sprite;
 				add(sprite);
 			}
-			logo.alpha = 1;
-			logo.visible = true;
+			if (logo != null)
+			{
+				logo.alpha = 1;
+				logo.visible = true;
+			}
 
 			if (titleText == null)
 			{
@@ -390,8 +393,11 @@ class TitleState extends MusicBeatState
 				titleText = sprite;
 				add(sprite);
 			}
-			titleText.alpha = 1;
-			titleText.visible = true;
+			if (titleText != null)
+			{
+				titleText.alpha = 1;
+				titleText.visible = true;
+			}
 
 			if (ngSpr != null)
 			{
