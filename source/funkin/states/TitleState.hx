@@ -90,7 +90,8 @@ class TitleState extends MusicBeatState
 		// If browser audio never starts, beatHit() cannot advance the intro.
 		// Reveal the title screen as a fallback rather than leaving HTML5 black.
 		new FlxTimer().start(2.0, function(_) {
-			if (!skippedIntro && sickBeats == 0) skipIntro();
+			if (!skippedIntro && (sickBeats == 0 || logo == null || titleText == null))
+				forceHtml5TitleScreen();
 		});
 		#end
 		
@@ -328,6 +329,87 @@ class TitleState extends MusicBeatState
 		}
 	}
 	
+	#if html5
+	/**
+	 * Last-resort title renderer for browsers where the intro/music startup
+	 * path does not run. This deliberately bypasses script-controlled intro
+	 * callbacks so the HTML5 game cannot remain on a black frame.
+	 */
+	function forceHtml5TitleScreen():Void
+	{
+		try
+		{
+			if (starBG == null)
+			{
+				final sprite = new FlxBackdrop(Paths.image('menu/common/starBG'));
+				sprite.alpha = 1;
+				starBG = sprite;
+				add(sprite);
+			}
+			else
+			{
+				starBG.alpha = 1;
+				starBG.visible = true;
+			}
+
+			if (starFG == null)
+			{
+				final sprite = new FlxBackdrop(Paths.image('menu/common/starFG'));
+				sprite.alpha = 1;
+				starFG = sprite;
+				add(sprite);
+			}
+			else
+			{
+				starFG.alpha = 1;
+				starFG.visible = true;
+			}
+
+			if (logo == null)
+			{
+				final sprite = new FlxSprite(-150, -10).loadAtlasFrames(Paths.getAtlasFrames('logoBumpin'));
+				sprite.animation.addByPrefix('bump', 'logo bumpin', 24, false);
+				sprite.animation.play('bump');
+				sprite.scale.set(0.84, 0.84);
+				sprite.updateHitbox();
+				sprite.screenCenter(X);
+				sprite.x += 20;
+				logo = sprite;
+				add(sprite);
+			}
+			logo.alpha = 1;
+			logo.visible = true;
+
+			if (titleText == null)
+			{
+				final sprite = new FlxSprite(300, FlxG.height * 0.855).loadAtlasFrames(Paths.getAtlasFrames('menu/title/startText'));
+				sprite.animation.addByPrefix('idle', 'EnterIdle', 24, false);
+				sprite.animation.addByPrefix('press', 'EnterStart', 24, false);
+				sprite.animation.play('idle');
+				sprite.y -= 55;
+				titleText = sprite;
+				add(sprite);
+			}
+			titleText.alpha = 1;
+			titleText.visible = true;
+
+			if (ngSpr != null)
+			{
+				ngSpr.visible = false;
+				ngSpr.kill();
+			}
+			if (textGroup != null) textGroup.kill();
+
+			skippedIntro = true;
+			FlxG.camera.flash(FlxColor.WHITE, 0.25);
+		}
+		catch (e:Dynamic)
+		{
+			Logger.log('HTML5 title fallback failed: ' + e, ERROR, true);
+		}
+	}
+	#end
+
 	public function skipIntro():Void
 	{
 		if (scriptGroup.call('onSkipIntro', []) != ScriptConstants.STOP_FUNC && !skippedIntro)
